@@ -775,7 +775,7 @@ function paintPtbar(){
 function applyUser(){
   const u=D.user,ini=(u.name||"?").trim().charAt(0).toUpperCase();
   $$("[data-ini]").forEach(e=>e.textContent=ini);$$("[data-uname]").forEach(e=>e.textContent=u.name);
-  $$("[data-urole]").forEach(e=>e.textContent=(u.role==="admin"?"Admin":u.role==="atasan"?"Atasan":"PIC")+" · Finance "+(u.fin==="kelola"?"kelola":"lihat")+(u.finPt?" ("+u.finPt+")":""));
+  $$("[data-urole]").forEach(e=>e.textContent=(u.pro===false?"":(u.role==="admin"?"Admin":u.role==="atasan"?"Atasan":"PIC")+" · ")+"Finance "+(u.fin==="kelola"?"kelola":"lihat")+(u.finPt?" ("+u.finPt+")":""));
   document.body.classList.toggle("ro",!canW());
   $$("[data-pro-go]").forEach(a=>a.href=PRO_IN);
   // akun khusus Finance (tanpa Prospek): sembunyikan tombol pindah ke Prospek
