@@ -253,6 +253,8 @@ label.tck{cursor:pointer}label.tck input{width:20px;height:20px;margin:3px;flex:
 .mgbar{padding:8px 0;border-top:1px solid var(--line)}.mgbar:first-of-type{border-top:0}.mgbl{display:flex;justify-content:space-between;gap:10px;font-size:13.5px}.mgbl span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mgtr{height:7px;border-radius:5px;background:var(--panel-2);margin:5px 0 3px;overflow:hidden}.mgtr i{display:block;height:100%;border-radius:5px;background:var(--acc)}.mgtr i.w{background:var(--warn)}
 .kmg{border-top:1px solid var(--line);padding:12px 0}.kmg:first-of-type{border-top:0;padding-top:0}.kmh{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:6px}
+.tjbtn{width:100%;border:1px solid var(--line);background:var(--panel-2);border-radius:9px;padding:8px 10px;text-align:right;font:inherit;font-variant-numeric:tabular-nums;cursor:pointer;color:var(--ink)}.tjbtn span{color:var(--ink-3);font-size:11px}
+.tjrow td{background:var(--panel-2)}.tjg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}.tjg .f{font-size:12px}.tjg input{padding:7px 9px!important;font-size:14px!important;border:1px solid var(--line)!important;background:var(--panel)!important;border-radius:8px!important;text-align:right}
 .tbs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .tbs>div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .tbs small{display:block;color:var(--ink-3);font-size:12.5px;margin-bottom:2px}.tbs b{font-size:17px;font-weight:750}
@@ -647,7 +649,7 @@ function gate(kind){
 
 /* ---------- akun sistem & jurnal otomatis ---------- */
 const A={GAJI:"6-1001",BPJSB:"6-1002",UTGAJI:"2-1402",UTBPJS:"2-1403",SUSUT:"6-1501",AKUM:"1-2901",EKAWAL:"3-9001",PIUT:"1-1301",DP:"2-1201",PPH23DM:"1-1502",PPH25DM:"1-1503",PPNM:"1-1501",PPNK:"2-1301",UTANG:"2-1101",FEE:"6-1401",PEND:"4-1099",BEBAN:"6-1999",MODAL:"3-1001",LD:"3-2001",
-  UTPPH:{"PPh 21":"2-1302","PPh 23":"2-1303","PPh 26":"2-1303","PPh 4(2)":"2-1304"}};
+  UTPPH:{"PPh 21":"2-1302","PPh 23":"2-1303","PPh 26":"2-1303","PPh 4(2)":"2-1304","PPh Final PP 55":"2-1304"}};
 const JENIS={aset:"Aset",kewajiban:"Kewajiban",ekuitas:"Ekuitas",pendapatan:"Pendapatan",hpp:"Beban Pokok Jasa",beban:"Beban Operasional",lain_p:"Pendapatan Lain",lain_b:"Beban Lain",pajak:"Pajak Penghasilan"};
 const DOKN={gaji:"Penggajian",aset:"Perolehan aset",susut:"Penyusutan",jual:"Penjualan",terima:"Penerimaan",beli:"Pembelian / Beban",bayar:"Pembayaran",kas:"Kas masuk/keluar",pindah:"Pindah dana",jurnal:"Jurnal umum"};
 let CAT={},AK={},KT={},RK={},JS={},DOCS=[],DOCMAP={},LINES=[],PAID={},POSTED={};
@@ -662,24 +664,26 @@ const dueAmt=o=>o.jenis==="jual"?calcJual(o.d).piut:isBill(o)?(o.jenis==="aset"?
 const sisaOf=o=>dueAmt(o)-N(PAID[o.id]);
 function linesOf(o){
   const d=o.d||{},L=[],kon=o.kontak||"",prj=o.proyek||"";
-  const add=(akun,dr,cr,x)=>{dr=R(dr);cr=R(cr);if(!akun||(!dr&&!cr))return;if(dr<0&&!cr){cr=-dr;dr=0}else if(cr<0&&!dr){dr=-cr;cr=0}L.push(Object.assign({akun,d:dr,k:cr},x||{}))};
+  const addR=(id,dr,cr)=>add(rekAk(id),dr,cr,{rek:id}),add=(akun,dr,cr,x)=>{dr=R(dr);cr=R(cr);if(!akun||(!dr&&!cr))return;if(dr<0&&!cr){cr=-dr;dr=0}else if(cr<0&&!dr){dr=-cr;cr=0}L.push(Object.assign({akun,d:dr,k:cr},x||{}))};
   switch(o.jenis){
     case "jual":{const c=calcJual(d);add(A.PIUT,c.piut,0,{kontak:kon});add(A.DP,c.dp,0,{kontak:kon});add(A.PPH23DM,c.pph,0);
       (d.items||[]).forEach(i=>add(i.akun||A.PEND,0,i.harga,{proyek:i.proyek||prj,ket:i.ket||i.jasa||""}));add(A.PPNK,0,c.ppn);break}
-    case "terima":{const al=sumBy(d.alok,a=>a.jml),dp=R(d.dp),fee=R(d.biaya);add(rekAk(d.rek),al+dp-fee,0);add(A.FEE,fee,0);add(A.PIUT,0,al,{kontak:kon});add(A.DP,0,dp,{kontak:kon});break}
+    case "terima":{const al=sumBy(d.alok,a=>a.jml),dp=R(d.dp),fee=R(d.biaya);addR(d.rek,al+dp-fee,0);add(A.FEE,fee,0);add(A.PIUT,0,al,{kontak:kon});add(A.DP,0,dp,{kontak:kon});break}
     case "beli":{const c=calcBeli(d);(d.items||[]).forEach(i=>add(i.akun||A.BEBAN,i.harga,0,{proyek:i.proyek||prj,ket:i.ket||""}));add(A.PPNM,c.ppn,0);add(A.UTPPH[d.pphJenis]||A.UTPPH["PPh 23"],0,c.pph);
-      if(d.bayar&&d.bayar!=="utang")add(rekAk(d.bayar),0,c.net);else add(A.UTANG,0,c.net,{kontak:kon});break}
-    case "bayar":{const al=sumBy(d.alok,a=>a.jml),fee=R(d.biaya);add(A.UTANG,al,0,{kontak:kon});add(A.FEE,fee,0);add(rekAk(d.rek),0,al+fee);break}
+      if(d.bayar&&d.bayar!=="utang")addR(d.bayar,0,c.net);else add(A.UTANG,0,c.net,{kontak:kon});break}
+    case "bayar":{const al=sumBy(d.alok,a=>a.jml),fee=R(d.biaya);add(A.UTANG,al,0,{kontak:kon});add(A.FEE,fee,0);addR(d.rek,0,al+fee);break}
     case "kas":{const t=sumBy(d.lines,l=>l.jml);
-      if(d.arah==="masuk"){add(rekAk(d.rek),t,0);(d.lines||[]).forEach(l=>add(l.akun,0,l.jml,{proyek:l.proyek||prj,ket:l.ket||"",kontak:kon}))}
-      else{(d.lines||[]).forEach(l=>add(l.akun,l.jml,0,{proyek:l.proyek||prj,ket:l.ket||"",kontak:kon}));add(rekAk(d.rek),0,t)}break}
-    case "pindah":{add(rekAk(d.rekTo),d.jml,0);add(A.FEE,d.biaya,0);add(rekAk(d.rek),0,N(d.jml)+N(d.biaya));break}
-    case "jurnal":(d.lines||[]).forEach(l=>add(l.akun,l.d,l.k,{ket:l.ket||"",kontak:l.kontak||kon,proyek:l.proyek||prj}));break;
-    case "gaji":{const R=d.rows||[],gross=sumBy(R,r=>N(r.gaji)+N(r.tunj)+N(r.lain)),bp=sumBy(R,r=>N(r.kesP)+N(r.tkP)),bk=sumBy(R,r=>N(r.kesK)+N(r.tkK)),pph=sumBy(R,r=>r.pph),net=gross-bk-pph;
-      add(A.GAJI,gross,0,{ket:"Gaji "+(d.periode||"")});add(A.BPJSB,bp,0,{ket:"BPJS bagian perusahaan"});add(A.UTPPH["PPh 21"],0,pph);add(A.UTBPJS,0,bp+bk);
-      if(d.bayar&&d.bayar!=="utang")add(rekAk(d.bayar),0,net);else add(A.UTGAJI,0,net);break}
+      if(d.arah==="masuk"){addR(d.rek,t,0);(d.lines||[]).forEach(l=>add(l.akun,0,l.jml,{proyek:l.proyek||prj,ket:l.ket||"",kontak:kon}))}
+      else{(d.lines||[]).forEach(l=>add(l.akun,l.jml,0,{proyek:l.proyek||prj,ket:l.ket||"",kontak:kon}));addR(d.rek,0,t)}break}
+    case "pindah":{addR(d.rekTo,d.jml,0);add(A.FEE,d.biaya,0);addR(d.rek,0,N(d.jml)+N(d.biaya));break}
+    case "jurnal":(d.lines||[]).forEach(l=>add(l.akun,l.d,l.k,Object.assign({ket:l.ket||"",kontak:l.kontak||kon,proyek:l.proyek||prj},l.rek?{rek:l.rek}:{})));break;
+    case "gaji":{const R=d.rows||[],gross=sumBy(R,r=>N(r.gaji)+(r.tj?tjSum(r.tj):N(r.tunj))+N(r.lain)),bp=sumBy(R,r=>N(r.kesP)+N(r.tkP)),bk=sumBy(R,r=>N(r.kesK)+N(r.tkK)),pph=sumBy(R,r=>r.pph),net=gross-bk-pph;
+      if(R.some(r=>r.tj)){const T=TJ(),by={};R.forEach(r=>{if(r.tj)Object.keys(r.tj).forEach(k=>{const ak=(T.find(t=>t.k===k)||{}).akun||"6-1012";by[ak]=(by[ak]||0)+N(r.tj[k])})});
+        add(A.GAJI,sumBy(R,r=>N(r.gaji)+(r.tj?0:N(r.tunj))),0,{ket:"Gaji pokok "+(d.periode||"")});Object.keys(by).sort().forEach(ak=>add(ak,by[ak],0,{ket:akNm(ak)+" "+(d.periode||"")}));add("6-1003",sumBy(R,r=>r.lain),0,{ket:"THR / bonus "+(d.periode||"")});}
+      else add(A.GAJI,gross,0,{ket:"Gaji "+(d.periode||"")});add(A.BPJSB,bp,0,{ket:"BPJS bagian perusahaan"});add(A.UTPPH["PPh 21"],0,pph);add(A.UTBPJS,0,bp+bk);
+      if(d.bayar&&d.bayar!=="utang")addR(d.bayar,0,net);else add(A.UTGAJI,0,net);break}
     case "aset":{if(d.bayar==="ada")break;add(d.akun,d.nilai,0,{ket:d.nama||""});
-      if(d.bayar==="lama")add(A.EKAWAL,0,d.nilai);else if(d.bayar==="utang")add(A.UTANG,0,d.nilai,{kontak:kon});else add(rekAk(d.bayar),0,d.nilai);break}
+      if(d.bayar==="lama")add(A.EKAWAL,0,d.nilai);else if(d.bayar==="utang")add(A.UTANG,0,d.nilai,{kontak:kon});else addR(d.bayar,0,d.nilai);break}
     case "susut":{const t=sumBy(d.rows,r=>r.jml);add(A.SUSUT,t,0,{ket:"Penyusutan "+(d.periode||"")});add(A.AKUM,0,t);break}
   }
   return L;
@@ -695,6 +699,8 @@ function prep(){
   POSTED={};DOCS.forEach(o=>{if(o.jenis==="susut")(o.d.rows||[]).forEach(r=>{(POSTED[r.aset]=POSTED[r.aset]||{})[o.d.periode]=N(r.jml)})});
   PAID={};DOCS.forEach(o=>{if(o.jenis==="terima"||o.jenis==="bayar")(o.d.alok||[]).forEach(a=>{PAID[a.doc]=(PAID[a.doc]||0)+N(a.jml)})});
   LINES=[];DOCS.forEach(o=>{o.lines=linesOf(o);o.lines.forEach(l=>{l.tgl=o.tgl;l.pt=o.pt;l.doc=o.id;LINES.push(l)})});
+  // jurnal umum ke akun kas/bank: dikaitkan ke rekening PT itu kalau cuma satu rekening yang memakai akun tsb
+  LINES.forEach(l=>{if(!l.rek&&isKasAk(l.akun)){const c=(D.rek||[]).filter(r=>r.pt===l.pt&&r.akun===l.akun);if(c.length===1)l.rek=c[0].id}});
   fillLists();
 }
 function fillLists(){
@@ -871,13 +877,13 @@ let kasRek="";
 function rKas(){
   const p=per(),to=asOf(),reks=D.rek.filter(inPt).sort((a,b)=>(a.aktif==="tidak")-(b.aktif==="tidak")||a.pt.localeCompare(b.pt)||a.nama.localeCompare(b.nama));
   if(!reks.some(r=>r.id===kasRek))kasRek=(reks.find(r=>r.aktif!=="tidak")||reks[0]||{}).id||"";
-  const m=agg("",to),bal=r=>m[r.akun]?m[r.akun].d-m[r.akun].k:0;
+  const bal=r=>rekBal(r.id,to);
   let h=`<div class="bar"><div><small class="hint">Total saldo ${PT?esc(PT):"semua PT"} per ${fmtD(to)}</small><div style="font-size:24px;font-weight:800" class="num">${rp(sumBy(reks.filter(r=>r.aktif!=="tidak"),bal))}</div></div><span class="sp"></span><button class="btn w-only" type="button" data-new="pindah">Pindah dana</button><button class="btn w-only" type="button" data-new="kas">Uang masuk / keluar</button><button class="btn primary w-only" type="button" data-ed="rek">+ Rekening</button></div>`;
   if(!reks.length){$("#v-kas").innerHTML=h+emptyC("Belum ada rekening","Tambahkan rekening bank & kas tunai tiap PT. Saldo awal dicatat lewat Jurnal umum.",`<button class="btn primary" type="button" data-ed="rek">+ Rekening</button>`);return}
-  h+=`<div class="reks" style="margin-bottom:16px">${reks.map(r=>`<button type="button" class="card rek${r.id===kasRek?" sel":""}${r.aktif==="tidak"?" off":""}" data-rek="${r.id}"><div class="rh"><span class="rb">${esc((r.bank||r.nama).slice(0,4).toUpperCase())}</span><span><b>${esc(r.nama)}</b><small>${esc(r.pt)} · ${esc(r.akun)}${r.norek?" · "+esc(r.norek):""}</small></span></div><div class="rv">${rp(bal(r))}</div></button>`).join("")}</div>`;
+  h+=`<div class="reks" style="margin-bottom:16px">${reks.map(r=>`<button type="button" class="card rek${r.id===kasRek?" sel":""}${r.aktif==="tidak"?" off":""}" data-rek="${r.id}"><div class="rh"><span class="rb">${esc((r.bank||r.nama).slice(0,4).toUpperCase())}</span><span><b>${esc(r.nama)}</b><small>${esc(r.pt)} · ${esc(akNm(r.akun))}${r.norek?" · "+esc(r.norek):""}</small></span></div><div class="rv">${rp(bal(r))}</div></button>`).join("")}</div>`;
   const r=RK[kasRek];
-  if(r){const op=LINES.filter(l=>l.akun===r.akun&&l.tgl<p.from).reduce((s,l)=>s+l.d-l.k,0);
-    const L=LINES.filter(l=>l.akun===r.akun&&l.tgl>=p.from&&l.tgl<=p.to).sort((a,b)=>a.tgl.localeCompare(b.tgl)||String((DOCMAP[a.doc]||{}).dibuat).localeCompare(String((DOCMAP[b.doc]||{}).dibuat)));
+  if(r){const op=LINES.filter(l=>l.rek===r.id&&l.tgl<p.from).reduce((s,l)=>s+l.d-l.k,0);
+    const L=LINES.filter(l=>l.rek===r.id&&l.tgl>=p.from&&l.tgl<=p.to).sort((a,b)=>a.tgl.localeCompare(b.tgl)||String((DOCMAP[a.doc]||{}).dibuat).localeCompare(String((DOCMAP[b.doc]||{}).dibuat)));
     let run=op;
     h+=`<div class="card-h"><h3>Mutasi ${esc(r.nama)} · ${esc(perLbl())}</h3><small>${L.length} transaksi</small></div><div class="tw"><table class="t"><thead><tr><th>Tanggal</th><th>Keterangan</th><th class="r">Masuk</th><th class="r">Keluar</th><th class="r">Saldo</th></tr></thead><tbody><tr class="g"><td></td><td>Saldo awal</td><td></td><td></td><td class="r">${fA(op)}</td></tr>${L.map(l=>{run+=l.d-l.k;const o=DOCMAP[l.doc]||{};return `<tr class="click" data-doc="${o.id}"><td class="c">${fmtDs(l.tgl)}</td><td>${esc(o.ket||ktNm(o.kontak)||DOKN[o.jenis])}<small>${esc([DOKN[o.jenis],o.no,o.kontak&&o.ket?ktNm(o.kontak):""].filter(Boolean).join(" · "))}</small></td><td class="r">${l.d?fN(l.d):""}</td><td class="r">${l.k?fN(l.k):""}</td><td class="r">${fA(run)}</td></tr>`}).join("")}<tr class="tot"><td></td><td>Saldo akhir</td><td class="r">${fN(sumBy(L,l=>l.d))}</td><td class="r">${fN(sumBy(L,l=>l.k))}</td><td class="r">${fA(run)}</td></tr></tbody></table></div>`}
   $("#v-kas").innerHTML=h;
@@ -1064,7 +1070,7 @@ function rowsTbl(key,cols,addLbl){
   const R=ED.d[key]||[];
   return `<div class="rows"><table><tr>${cols.map(c=>`<th${c.r?' style="text-align:right"':""}>${c.l}</th>`).join("")}<th></th></tr>${R.map((r,i)=>`<tr>${cols.map(c=>`<td style="${c.w?"width:"+c.w:""}">${c.akun?`<select data-r="${key}" data-i="${i}" data-c="${c.k}">${akOpts(c.akun,r[c.k],"Pilih akun…")}</select>`:`<input data-r="${key}" data-i="${i}" data-c="${c.k}" value="${esc(c.m?mf(r[c.k]):r[c.k]||"")}"${c.m?' class="money" inputmode="numeric"':""}${c.list?` list="${c.list}"`:""}${c.ph?` placeholder="${esc(c.ph)}"`:""}>`}</td>`).join("")}<td style="width:30px">${R.length>1?`<button type="button" class="rx" data-rx="${key}" data-i="${i}" aria-label="Hapus baris">×</button>`:""}</td></tr>`).join("")}</table><button type="button" class="addr" data-addr="${key}">+ ${addLbl||"Tambah baris"}</button></div>`;
 }
-const isBankAk=k=>D.rek.some(r=>r.akun===k);
+const isBankAk=k=>D.rek.some(r=>r.akun===k)||/^(Kas|Bank)$/i.test((AK[k]||{}).grup||"");
 function openDocs(jenis){const kid=(kontakByName(ED.kontak,KTIPE[ED.jenis])||{}).id;return kid?DOCS.filter(o=>(o.jenis===jenis||(jenis==="beli"&&o.jenis==="aset"))&&o.kontak===kid&&o.pt===ED.pt&&(sisaOf(o)>0.5||(ED.orig&&(ED.orig.d.alok||[]).some(a=>a.doc===o.id))))
   .sort((a,b)=>a.tgl.localeCompare(b.tgl)):[]}
 function alokHTML(jenis){
@@ -1119,7 +1125,7 @@ function paintDoc(){
 
   if(J==="gaji"){
     h+=fld("Masa gaji",`<input type="month" data-f="d.periode" value="${esc(d.periode)}">`)+fld("Dibayar",`<select data-f="d.bayar"><option value="utang"${d.bayar==="utang"?" selected":""}>Belum dibayar (utang gaji)</option>${rekOpts(ED.pt,d.bayar)}</select>`);
-    h+=`<div class="rows"><table style="min-width:760px"><tr><th>Karyawan</th><th style="text-align:right">Gaji pokok</th><th style="text-align:right">Tunjangan</th><th style="text-align:right">THR / bonus</th><th style="text-align:right">BPJS dipotong</th><th style="text-align:right">PPh 21</th><th style="text-align:right">Diterima</th><th></th></tr>${(d.rows||[]).map((r,i)=>`<tr><td><b>${esc(r.nama||ktNm(r.kar))}</b><small class="hint" style="display:block">${esc(r.ptkp||"")} · TER ${terRate(r.ptkp||"TK/0",N(r.bruto))}%</small></td>${["gaji","tunj","lain"].map(c=>`<td style="width:120px"><input class="money" data-r="rows" data-i="${i}" data-c="${c}" value="${mf(r[c])}" inputmode="numeric"></td>`).join("")}<td class="r" style="padding:0 8px;text-align:right">${fN(N(r.kesK)+N(r.tkK))}</td><td style="width:110px"><input class="money" data-r="rows" data-i="${i}" data-c="pph" value="${mf(r.pph)}" inputmode="numeric" title="Otomatis ${fN(r.pphAuto)}; boleh diubah"></td><td style="text-align:right;padding:0 8px"><b>${fN(r.net)}</b></td><td style="width:30px"><button type="button" class="rx" data-rx="rows" data-i="${i}" aria-label="Hapus">×</button></td></tr>`).join("")}</table>${(d.rows||[]).length?"":`<p class="hint" style="padding:10px">Belum ada karyawan aktif untuk PT ${esc(ED.pt)}. Tambah di Payroll → Karyawan.</p>`}<button type="button" class="addr" data-gload>↻ Muat ulang dari data karyawan</button></div>`;
+    h+=`<div class="rows"><table style="min-width:760px"><tr><th>Karyawan</th><th style="text-align:right">Gaji pokok</th><th style="text-align:right">Tunjangan</th><th style="text-align:right">THR / bonus</th><th style="text-align:right">BPJS dipotong</th><th style="text-align:right">PPh 21</th><th style="text-align:right">Diterima</th><th></th></tr>${(d.rows||[]).map((r,i)=>`<tr><td><b>${esc(r.nama||ktNm(r.kar))}</b><small class="hint" style="display:block">${esc(r.ptkp||"")} · TER ${terRate(r.ptkp||"TK/0",N(r.bruto))}%${ED.id?` · <a href="#" data-slip="${ED.id}" data-si="${i}">slip</a>`:""}</small></td>${["gaji","tunj","lain"].map(c=>`<td style="width:120px">${c==="tunj"&&r.tj?`<button type="button" class="tjbtn" data-tjt="${i}" aria-expanded="${!!(ED.tjOpen||{})[i]}">${fN(r.tunj)} <span>${(ED.tjOpen||{})[i]?"▴":"▾"}</span></button>`:`<input class="money" data-r="rows" data-i="${i}" data-c="${c}" value="${mf(r[c])}" inputmode="numeric">`}</td>`).join("")}<td class="r" style="padding:0 8px;text-align:right">${fN(N(r.kesK)+N(r.tkK))}</td><td style="width:110px"><input class="money" data-r="rows" data-i="${i}" data-c="pph" value="${mf(r.pph)}" inputmode="numeric" title="Otomatis ${fN(r.pphAuto)}; boleh diubah"></td><td style="text-align:right;padding:0 8px"><b>${fN(r.net)}</b></td><td style="width:30px"><button type="button" class="rx" data-rx="rows" data-i="${i}" aria-label="Hapus">×</button></td></tr>${r.tj&&(ED.tjOpen||{})[i]?`<tr class="tjrow"><td colspan="8"><div class="tjg">${TJ().concat(Object.keys(r.tj).filter(k=>!TJ().some(t=>t.k===k)).map(k=>({k,n:k}))).map(t=>`<label class="f">${esc(t.n)}<input class="money" data-tj="${i}|${esc(t.k)}" value="${mf(r.tj[t.k])}" inputmode="numeric" placeholder="0"${t.k==="pph"&&r.gup?' disabled title="Dihitung otomatis (gross-up)"':""}></label>`).join("")}</div>${r.gup?`<p class="hint" style="margin:6px 0 0">Tunjangan PPh 21 dihitung otomatis supaya PPh 21 ditanggung perusahaan.</p>`:""}</td></tr>`:""}`).join("")}</table>${(d.rows||[]).length?"":`<p class="hint" style="padding:10px">Belum ada karyawan aktif untuk PT ${esc(ED.pt)}. Tambah di Payroll → Karyawan.</p>`}<button type="button" class="addr" data-gload>↻ Muat ulang dari data karyawan</button></div>`;
     h+=`<div class="sumbox" id="d_sum"></div>`+fld("Keterangan",inp("ket",ED.ket),"full");
   }
   if(J==="aset"){
@@ -1142,6 +1148,7 @@ function readDoc(){
   $$("#docBody [data-f]").forEach(el=>{const f=el.dataset.f,v=el.classList.contains("money")?mv(el.value):el.value;if(f.startsWith("d."))ED.d[f.slice(2)]=v;else ED[f]=v});
   $$("#docBody [data-r]").forEach(el=>{const r=ED.d[el.dataset.r][+el.dataset.i];if(r)r[el.dataset.c]=el.classList.contains("money")?mv(el.value):el.value});
   if(ED.jenis==="terima"||ED.jenis==="bayar"){const al=[];$$("#docBody [data-alk]").forEach(c=>{if(c.checked){const j=mv(($(`#docBody [data-alj="${c.dataset.alk}"]`)||{}).value);al.push({doc:c.dataset.alk,jml:j})}});ED.d.alok=al}
+  $$("#docBody [data-tj]").forEach(el=>{if(el.disabled)return;const [i,k]=el.dataset.tj.split("|"),r=(ED.d.rows||[])[+i];if(r){r.tj=r.tj||{};r.tj[k]=mv(el.value)}});
   if(ED.jenis==="gaji")(ED.d.rows||[]).forEach(hitGaji);
   if(ED.jenis==="jual"){const p=$("#d_ppn"),q=$("#d_pph"),pc=$("#d_pphp"),dp=$("#d_dp");if(p)ED.d.ppnOn=p.checked;if(q)ED.d.pphOn=q.checked;if(pc)ED.d.pphPct=N(pc.value);if(dp)ED.d.dp=mv(dp.value)}
   if(ED.jenis==="beli"){const p=$("#d_ppn"),pa=$("#d_ppna"),q=$("#d_pphj"),pc=$("#d_pphp");if(p)ED.d.ppnOn=p.checked;if(pa)ED.d.ppnAmt=mv(pa.value);if(q)ED.d.pphJenis=q.value;if(pc)ED.d.pphPct=N(pc.value)}
@@ -1154,10 +1161,10 @@ function updDoc(){
     sum.innerHTML=`<div><span>Subtotal</span><b>${rp(c.sub)}</b></div><div><label><input type="checkbox" id="d_ppn"${d.ppnOn?" checked":""}> PPN ${ppnRate()}%${k.dpp==="1"?"":" × DPP 11/12"}</label><b>${rp(c.ppn)}</b></div><div><label><input type="checkbox" id="d_pph"${d.pphOn?" checked":""}> Dipotong PPh 23 klien <input type="number" id="d_pphp" value="${N(d.pphPct)}" step="0.5" min="0" max="15" aria-label="Persen">%</label><b>−${rp(c.pph)}</b></div><div class="b"><span>Ditagih ke klien</span><span>${rp(c.tagih)}</span></div><div><label>Pakai DP yang sudah diterima${av?` <small class="hint">(tersedia ${rp(av)})</small>`:""}</label><input class="money" id="d_dp" value="${mf(d.dp)}" inputmode="numeric" placeholder="0"></div><div class="b"><span>Piutang</span><span>${rp(c.piut)}</span></div>`;
     if(!isPkp(ED.pt,ED.tgl)&&d.ppnOn)sum.insertAdjacentHTML("beforeend",`<p class="hint">PT ${esc(ED.pt)} belum PKP di tanggal ini, cek lagi PPN-nya.</p>`)}
   if(J==="beli"&&sum){const sub=sumBy(d.items,i=>i.harga);if(d.ppnOn&&!d.ppnMan)d.ppnAmt=ppnOf(sub);if(!d.ppnOn){d.ppnAmt=0;d.ppnMan=false}d.pphAmt=d.pphJenis?Math.round(sub*N(d.pphPct)/100):0;const c=calcBeli(d);
-    sum.innerHTML=`<div><span>Subtotal</span><b>${rp(c.sub)}</b></div><div><label><input type="checkbox" id="d_ppn"${d.ppnOn?" checked":""}> PPN masukan (vendor PKP)</label><input class="money" id="d_ppna" value="${mf(d.ppnAmt)}" inputmode="numeric"${d.ppnOn?"":" disabled"}></div><div><label>Kita potong <select id="d_pphj"><option value="">Tidak ada</option>${["PPh 21","PPh 23","PPh 26","PPh 4(2)"].map(x=>`<option${x===d.pphJenis?" selected":""}>${x}</option>`).join("")}</select> <input type="number" id="d_pphp" value="${N(d.pphPct)}" step="0.5" min="0" max="30" aria-label="Persen"${d.pphJenis?"":" disabled"}>%</label><b>−${rp(c.pph)}</b></div><div class="b"><span>${d.bayar==="utang"?"Utang ke vendor":"Dibayar"}</span><span>${rp(c.net)}</span></div>`}
+    sum.innerHTML=`<div><span>Subtotal</span><b>${rp(c.sub)}</b></div><div><label><input type="checkbox" id="d_ppn"${d.ppnOn?" checked":""}> PPN masukan (vendor PKP)</label><input class="money" id="d_ppna" value="${mf(d.ppnAmt)}" inputmode="numeric"${d.ppnOn?"":" disabled"}></div><div><label>Kita potong <select id="d_pphj"><option value="">Tidak ada</option>${["PPh 21","PPh 23","PPh 26","PPh 4(2)","PPh Final PP 55"].map(x=>`<option${x===d.pphJenis?" selected":""}>${x}</option>`).join("")}</select> <input type="number" id="d_pphp" value="${N(d.pphPct)}" step="0.5" min="0" max="30" aria-label="Persen"${d.pphJenis?"":" disabled"}>%</label><b>−${rp(c.pph)}</b></div><div class="b"><span>${d.bayar==="utang"?"Utang ke vendor":"Dibayar"}</span><span>${rp(c.net)}</span></div>`}
   if(J==="aset"&&$("#d_asinfo")){const sc=asetSched({d,tgl:ED.tgl});$("#d_asinfo").textContent=`Penyusutan ${rp((sc[0]||{}).v||0)} / bulan selama ${sc.length} bulan, ${fmtMasa(sc[0].ym)} – ${fmtMasa(sc[sc.length-1].ym)}.`+(d.bayar==="ada"?" Tidak ada jurnal perolehan (sudah dicatat sebagai pembelian ke akun aset); hanya masuk daftar & jadwal penyusutan.":"")}
   if(J==="gaji"&&sum){const R=d.rows||[],g=sumBy(R,r=>N(r.gaji)+N(r.tunj)+N(r.lain)),bp=sumBy(R,r=>N(r.kesP)+N(r.tkP)),bk=sumBy(R,r=>N(r.kesK)+N(r.tkK)),pph=sumBy(R,r=>r.pph);
-    sum.innerHTML=`<div><span>Gaji + tunjangan + bonus</span><b>${rp(g)}</b></div><div><span>BPJS bagian perusahaan (beban)</span><b>${rp(bp)}</b></div><div><span>BPJS dipotong dari karyawan</span><b>−${rp(bk)}</b></div><div><span>PPh 21 dipotong</span><b>−${rp(pph)}</b></div><div class="b"><span>${d.bayar==="utang"?"Utang gaji":"Ditransfer ke karyawan"}</span><span>${rp(g-bk-pph)}</span></div><div><span>Setor ke BPJS (prsh + kary)</span><b>${rp(bp+bk)}</b></div>`}
+    sum.innerHTML=`${ED.id?`<div><span></span><button type="button" class="btn sm" data-slip="${ED.id}">🧾 Slip gaji semua karyawan</button></div>`:""}<div><span>Gaji pokok</span><b>${rp(sumBy(R,r=>r.gaji))}</b></div><div><span>Tunjangan</span><b>${rp(sumBy(R,r=>r.tunj))}</b></div><div><span>THR / bonus</span><b>${rp(sumBy(R,r=>r.lain))}</b></div><div><span>Total gaji + tunjangan + bonus</span><b>${rp(g)}</b></div><div><span>BPJS bagian perusahaan (beban)</span><b>${rp(bp)}</b></div><div><span>BPJS dipotong dari karyawan</span><b>−${rp(bk)}</b></div><div><span>PPh 21 dipotong</span><b>−${rp(pph)}</b></div><div class="b"><span>${d.bayar==="utang"?"Utang gaji":"Ditransfer ke karyawan"}</span><span>${rp(g-bk-pph)}</span></div><div><span>Setor ke BPJS (prsh + kary)</span><b>${rp(bp+bk)}</b></div>`}
   if((J==="terima"||J==="bayar")&&sum){const al=sumBy(d.alok,a=>a.jml),t=al+N(d.dp);sum.innerHTML=`<div class="b"><span>${J==="terima"?"Total diterima":"Total dibayar"}</span><span>${rp(J==="terima"?t:t+N(d.biaya))}</span></div>`}
   // pratinjau jurnal
   const kid=(kontakByName(ED.kontak)||{}).id||(ED.kontak?"~"+ED.kontak:"");
@@ -1169,14 +1176,16 @@ $("#docBody").addEventListener("input",e=>{
   const t=e.target;readDoc();
   if(t.dataset.r==="items"&&t.dataset.c==="jasa"&&ED.jenis==="jual"){const j=D.jasa.find(x=>norm(x.nama)===norm(t.value)),r=ED.d.items[+t.dataset.i];if(j&&r){if(j.akun)r.akun=j.akun;if(!N(r.harga)&&N(j.harga))r.harga=j.harga;const row=t.closest("tr");const s=row.querySelector('[data-c="akun"]'),hp=row.querySelector('[data-c="harga"]');if(s)s.value=r.akun;if(hp)hp.value=mf(r.harga)}}
   if(t.dataset.f==="kontak"&&ED.jenis==="jual"){const k=kontakByName(ED.kontak,["pelanggan"]);if(k&&!ED.proyek){ED.proyek=k.nama;const p=$('#docBody [data-f="proyek"]');if(p)p.value=k.nama}if(k&&N(k.termin)&&!ED.jt){ED.jt=addD(ED.tgl,N(k.termin));const j=$('#docBody [data-f="jt"]');if(j)j.value=ED.jt}}
+  if(t.dataset.f==="kontak"&&ED.jenis==="beli"&&!ED.id&&!ED.pphTouched&&!(ED.d.komisi||[]).length){const k=kontakByName(ED.kontak,["vendor","agen"]),kd=karD(k);if(k&&kd.kpph!==undefined&&kd.kpph!==""&&ED.d.pphJenis!==kd.kpph){ED.d.pphJenis=kd.kpph;ED.d.pphPct=N(kd.kpct)||(kd.kpph==="PPh Final PP 55"?0.5:kd.kpph==="PPh 23"?2:kd.kpph==="PPh 4(2)"?10:2.5);updDoc();toast("Potong "+kd.kpph+" "+ED.d.pphPct+"% sesuai data vendor")}}
   if(t.dataset.f==="kontak"&&(ED.jenis==="terima"||ED.jenis==="bayar")){$("#d_alok").innerHTML=alokHTML(ED.jenis==="terima"?"jual":"beli")}
   if(ED.jenis==="gaji"&&t.dataset.r==="rows"&&t.dataset.c==="pph"){const r=ED.d.rows[+t.dataset.i];r.pphMan=true;r.pph=mv(t.value);hitGaji(r)}
+  if(ED.jenis==="gaji"&&t.dataset.tj&&e.type==="input"){clearTimeout(paintDoc.t);paintDoc.t=setTimeout(()=>{const pos=t.selectionStart,sel=`[data-tj="${t.dataset.tj}"]`;paintDoc();const n=$(sel);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}},450);updDoc();return}
   if(ED.jenis==="gaji"&&t.dataset.r==="rows"&&t.dataset.c!=="pph"){if(e.type==="input"&&t.classList.contains("money")){clearTimeout(paintDoc.t);paintDoc.t=setTimeout(()=>{const pos=t.selectionStart,sel=`[data-r="rows"][data-i="${t.dataset.i}"][data-c="${t.dataset.c}"]`;paintDoc();const n=$(sel);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}},450);updDoc();return}}
   if(ED.jenis==="gaji"&&t.dataset.f==="d.periode"){ED.ket="Gaji "+fmtMasa(ED.d.periode);const k=$('#docBody [data-f="ket"]');if(k)k.value=ED.ket}
   if(ED.jenis==="aset"&&t.dataset.f==="d.bayar"){paintDoc();return}
   if(t.dataset.f==="pt"){if(ED.jenis==="gaji")ED.d.rows=gajiRows(ED.pt);paintDoc();return}
   if(t.dataset.f==="d.bayar"||t.dataset.f==="d.rek"&&ED.jenis==="pindah"){paintDoc();return}
-  if(t.id==="d_pphj"){const pc=$("#d_pphp");if(pc){pc.disabled=!t.value;if(t.value==="PPh 4(2)"&&N(ED.d.pphPct)===2){ED.d.pphPct=10;pc.value=10}}}
+  if(t.id==="d_pphj"){const pc=$("#d_pphp");if(pc){pc.disabled=!t.value;if(t.value==="PPh 4(2)"&&N(ED.d.pphPct)===2){ED.d.pphPct=10;pc.value=10}if(t.value==="PPh Final PP 55"){ED.d.pphPct=0.5;pc.value=0.5}}ED.pphTouched=1}
   if(t.id==="d_ppna")ED.d.ppnMan=true;
   if(t.id==="d_ppn"&&ED.jenis==="beli"){ED.d.ppnAmt=t.checked?ppnOf(sumBy(ED.d.items,i=>i.harga)):0;$("#d_ppna").disabled=!t.checked;$("#d_ppna").value=mf(ED.d.ppnAmt)}
   if(t.dataset.alk){const j=$(`#docBody [data-alj="${t.dataset.alk}"]`);j.disabled=!t.checked;t.closest("label").classList.toggle("on",t.checked);if(t.checked&&!mv(j.value)){j.value=j.placeholder;readDoc()}}
@@ -1186,6 +1195,7 @@ $("#docBody").addEventListener("input",e=>{
 });
 $("#docBody").addEventListener("change",e=>{if(e.target.matches("select,input[type=date],input[type=month],input[type=checkbox]"))e.target.dispatchEvent(new Event("input",{bubbles:true}))});
 $("#docBody").addEventListener("click",e=>{
+  const tt=e.target.closest("[data-tjt]");if(tt){readDoc();ED.tjOpen=ED.tjOpen||{};ED.tjOpen[tt.dataset.tjt]=!ED.tjOpen[tt.dataset.tjt];paintDoc();return}
   if(e.target.closest("[data-gload]")){readDoc();ED.d.rows=gajiRows(ED.pt);paintDoc();toast("Daftar karyawan dimuat ulang");return}
   const ad=e.target.closest("[data-addr]");if(ad){readDoc();const k=ad.dataset.addr;ED.d[k].push(k==="items"?(ED.jenis==="jual"?{jasa:"",ket:"",akun:"",harga:0}:{akun:"",ket:"",proyek:"",harga:0}):(ED.jenis==="jurnal"?{akun:"",ket:"",d:0,k:0}:{akun:"",ket:"",proyek:"",jml:0}));paintDoc();return}
   const rx=e.target.closest("[data-rx]");if(rx){readDoc();ED.d[rx.dataset.rx].splice(+rx.dataset.i,1);paintDoc();return}
@@ -1239,7 +1249,7 @@ $("#docFrm").addEventListener("submit",async e=>{
     if(J==="beli"){d.items=d.items.filter(i=>N(i.harga));if(!d.pphJenis){delete d.pphPct;d.pphAmt=0}}
     if(J==="kas"||J==="jurnal")d.lines=d.lines.filter(l=>N(l.jml)||N(l.d)||N(l.k));
     const tipe=J==="jual"||J==="terima"?"pelanggan":J==="beli"||J==="bayar"||J==="aset"?"vendor":"lainnya";
-    if(J==="gaji")d.rows=d.rows.map(r=>{const o={kar:r.kar,nama:r.nama,ptkp:r.ptkp,gaji:R(r.gaji),tunj:R(r.tunj),lain:R(r.lain),kesP:r.kesP,kesK:r.kesK,tkP:r.tkP,tkK:r.tkK,bruto:R(r.bruto),pph:R(r.pph),net:R(r.net)};if(r.pphMan)o.pphMan=true;return o});
+    if(J==="gaji")d.rows=d.rows.map(r=>{const o={kar:r.kar,nama:r.nama,ptkp:r.ptkp,gaji:R(r.gaji),tunj:R(r.tunj),lain:R(r.lain),kesP:r.kesP,kesK:r.kesK,tkP:r.tkP,tkK:r.tkK,bruto:R(r.bruto),pph:R(r.pph),net:R(r.net)};if(r.pphMan)o.pphMan=true;if(r.tj){o.tj={};Object.keys(r.tj).forEach(k=>{if(N(r.tj[k]))o.tj[k]=R(r.tj[k])});if(r.gup)o.gup=1}return o});
     if(J==="aset"){d.nilai=R(d.nilai);d.umur=N(d.umur)||48;d.residu=R(d.residu);if(d.bayar!=="utang")ED.kontak=""}
     const kid=await ensureKontak(ED.kontak,tipe);
     if(J==="jual"&&!ED.proyek.trim())ED.proyek=ED.kontak.trim();
@@ -1270,22 +1280,25 @@ const terRate=(ptkp,bruto)=>{const t=TER[terCat(ptkp)];for(const [mx,r] of t)if(
 const PR=()=>Object.assign({kesP:4,kesK:1,kesMax:12e6,jhtP:3.7,jhtK:2,jpP:2,jpK:1,jpMax:10547400,jkk:.24,jkm:.3},D.settings.payroll||{});
 const karD=k=>(k&&k._d)||{};
 function hitGaji(r){
-  const kd=karD(KT[r.kar]),b=kd.bpjs||{kes:1,jht:1,jp:1,jkk:1},P=PR(),base=N(r.gaji)+N(r.tunj),pct=(x,q)=>Math.round(x*N(q)/100);
+  const kd=karD(KT[r.kar]),b=kd.bpjs||{kes:1,jht:1,jp:1,jkk:1},P=PR(),T=TJ(),neu=!!r.tj,pct=(x,q)=>Math.round(x*N(q)/100);
+  const bpjsTj=neu?Object.keys(r.tj).reduce((s,k)=>s+((T.find(t=>t.k===k)||{}).bpjs?N(r.tj[k]):0),0):N(r.tunj),base=N(r.gaji)+bpjsTj;
   const kesB=P.kesMax?Math.min(base,P.kesMax):base,jpB=P.jpMax?Math.min(base,P.jpMax):base;
   const kesP=b.kes?pct(kesB,P.kesP):0,kesK=b.kes?pct(kesB,P.kesK):0,jhtP=b.jht?pct(base,P.jhtP):0,jhtK=b.jht?pct(base,P.jhtK):0,jpP=b.jp?pct(jpB,P.jpP):0,jpK=b.jp?pct(jpB,P.jpK):0,jkk=b.jkk?pct(base,P.jkk):0,jkm=b.jkk?pct(base,P.jkm):0;
   r.ptkp=kd.ptkp||r.ptkp||"TK/0";r.kesP=kesP;r.kesK=kesK;r.tkP=jhtP+jpP+jkk+jkm;r.tkK=jhtK+jpK;
-  r.bruto=base+N(r.lain)+kesP+jkk+jkm;r.pphAuto=Math.round(r.bruto*terRate(r.ptkp,r.bruto)/100);if(!r.pphMan)r.pph=r.pphAuto;
-  r.net=base+N(r.lain)-r.kesK-r.tkK-N(r.pph);return r;
+  const calc=()=>{r.tunj=neu?tjSum(r.tj):N(r.tunj);r.bruto=N(r.gaji)+r.tunj+N(r.lain)+kesP+jkk+jkm;r.pphAuto=Math.round(r.bruto*terRate(r.ptkp,r.bruto)/100)};
+  if(neu&&r.gup){let t=N(r.tj.pph);for(let i=0;i<30;i++){r.tj.pph=t;calc();if(Math.abs(r.pphAuto-t)<1)break;t=r.pphAuto}r.tj.pph=r.pphAuto;calc()}else calc();
+  if(!r.pphMan)r.pph=r.pphAuto;
+  r.net=N(r.gaji)+r.tunj+N(r.lain)-r.kesK-r.tkK-N(r.pph);return r;
 }
 const karAktif=pt=>D.kontak.filter(k=>k.tipe==="karyawan"&&k.aktif!=="tidak"&&(!k.pt||k.pt===pt)).sort((a,b)=>a.nama.localeCompare(b.nama));
-const gajiRows=pt=>karAktif(pt).map(k=>hitGaji({kar:k.id,nama:k.nama,gaji:N(karD(k).gaji),tunj:N(karD(k).tunj),lain:0,pph:0}));
+const gajiRows=pt=>karAktif(pt).map(k=>hitGaji({kar:k.id,nama:k.nama,gaji:N(karD(k).gaji),tj:tjOf(karD(k)),gup:karD(k).gup?1:0,lain:0,pph:0}));
 let gajiTab="run";
 function rGaji(){
   let h=tabs(gajiTab,[["run","Penggajian"],["kar","Karyawan"],["rekap","Rekap BPJS & PPh 21"]],"gt");
   const kars=D.kontak.filter(k=>k.tipe==="karyawan"&&inPt(k)).sort((a,b)=>(a.aktif==="tidak")-(b.aktif==="tidak")||a.nama.localeCompare(b.nama));
   if(gajiTab==="kar"){
-    h+=`<div class="bar"><span class="hint">${kars.length} karyawan · gaji dari PT masing-masing. Isi PTKP, gaji pokok, tunjangan tetap & keikutsertaan BPJS supaya gaji bulanan terhitung otomatis.</span><span class="sp"></span><button class="btn primary w-only" type="button" data-ed="kontak" data-tipe="karyawan">+ Karyawan</button></div>`;
-    h+=kars.length?`<div class="tw"><table class="t"><thead><tr><th>Nama</th><th>PT</th><th>PTKP</th><th class="r">Gaji pokok</th><th class="r">Tunjangan</th><th class="hide-m">BPJS</th></tr></thead><tbody>${kars.map(k=>{const d=karD(k),b=d.bpjs||{kes:1,jht:1,jp:1,jkk:1};return `<tr class="click${k.aktif==="tidak"?" off":""}" data-ed="kontak" data-id="${k.id}"><td><b>${esc(k.nama)}</b><small>${esc([k.pic,d.masuk?"masuk "+fmtD(d.masuk):""].filter(Boolean).join(" · "))}</small></td><td>${esc(k.pt||"–")}</td><td>${esc(d.ptkp||"TK/0")}</td><td class="r">${fA(d.gaji)}</td><td class="r">${fA(d.tunj)}</td><td class="hide-m">${[b.kes?"Kesehatan":"",b.jht?"JHT":"",b.jp?"JP":"",b.jkk?"JKK/JKM":""].filter(Boolean).join(", ")||"–"}</td></tr>`}).join("")}</tbody></table></div>`:emptyC("Belum ada karyawan","Tambah karyawan beserta PT, PTKP, gaji pokok, tunjangan, dan BPJS-nya.",`<button class="btn primary" type="button" data-ed="kontak" data-tipe="karyawan">+ Karyawan</button>`);
+    h+=`<div class="bar"><span class="hint">${kars.length} karyawan · gaji dari PT masing-masing. Isi PTKP, gaji pokok, tunjangan tetap & keikutsertaan BPJS supaya gaji bulanan terhitung otomatis.</span><span class="sp"></span>${canSet()?`<button class="btn" type="button" data-act="tunj">Jenis tunjangan</button>`:""}<button class="btn primary w-only" type="button" data-ed="kontak" data-tipe="karyawan">+ Karyawan</button></div>`;
+    h+=kars.length?`<div class="tw"><table class="t"><thead><tr><th>Nama</th><th>PT</th><th>PTKP</th><th class="r">Gaji pokok</th><th class="r">Tunjangan</th><th class="hide-m">BPJS</th></tr></thead><tbody>${kars.map(k=>{const d=karD(k),b=d.bpjs||{kes:1,jht:1,jp:1,jkk:1};return `<tr class="click${k.aktif==="tidak"?" off":""}" data-ed="kontak" data-id="${k.id}"><td><b>${esc(k.nama)}</b><small>${esc([k.pic,d.masuk?"masuk "+fmtD(d.masuk):""].filter(Boolean).join(" · "))}</small></td><td>${esc(k.pt||"–")}</td><td>${esc(d.ptkp||"TK/0")}</td><td class="r">${fA(d.gaji)}</td><td class="r">${fA(tjSum(tjOf(d)))}</td><td class="hide-m">${[b.kes?"Kesehatan":"",b.jht?"JHT":"",b.jp?"JP":"",b.jkk?"JKK/JKM":""].filter(Boolean).join(", ")||"–"}</td></tr>`}).join("")}</tbody></table></div>`:emptyC("Belum ada karyawan","Tambah karyawan beserta PT, PTKP, gaji pokok, tunjangan, dan BPJS-nya.",`<button class="btn primary" type="button" data-ed="kontak" data-tipe="karyawan">+ Karyawan</button>`);
     $("#v-gaji").innerHTML=h;return}
   const L=DOCS.filter(o=>o.jenis==="gaji"&&inPt(o)&&String(o.d.periode||"").slice(0,4)===YR).sort((a,b)=>String(b.d.periode).localeCompare(String(a.d.periode))||a.pt.localeCompare(b.pt));
   if(gajiTab==="rekap"){
@@ -1294,8 +1307,57 @@ function rGaji(){
     h+=rows.length?`<div class="tw"><table class="t"><thead><tr><th>Masa</th><th>PT</th><th class="r">Karyawan</th><th class="r">Bruto (dasar PPh 21)</th><th class="r">PPh 21</th><th class="r">BPJS Kesehatan</th><th class="r">BPJS Ketenagakerjaan</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="c">${fmtMasa(r.per)}</td><td>${esc(r.pt)}</td><td class="r">${r.n}</td><td class="r">${fA(r.bruto)}</td><td class="r">${fA(r.pph)}</td><td class="r">${fA(r.kes)}</td><td class="r">${fA(r.tk)}</td></tr>`).join("")}<tr class="tot"><td colspan="3">Total ${YR}</td><td class="r">${fA(sumBy(rows,r=>r.bruto))}</td><td class="r">${fA(sumBy(rows,r=>r.pph))}</td><td class="r">${fA(sumBy(rows,r=>r.kes))}</td><td class="r">${fA(sumBy(rows,r=>r.tk))}</td></tr></tbody></table></div><p class="hint" style="margin:8px 4px">BPJS = bagian perusahaan + bagian karyawan (yang disetor ke BPJS). PPh 21 disetor tgl 15 &amp; dilapor tgl 20 bulan berikutnya.</p>`:emptyC("Belum ada penggajian di "+YR);
     $("#v-gaji").innerHTML=h;return}
   h+=`<div class="bar"><span class="hint">Gaji, BPJS & PPh 21 (TER) dihitung otomatis dari data karyawan. Masa Desember sebaiknya dicek ulang dengan hitungan setahun.</span><span class="sp"></span><button class="btn primary w-only" type="button" data-new="gaji">+ Proses gaji</button></div>`;
-  h+=L.length?`<div class="tw"><table class="t"><thead><tr><th>Masa</th><th>PT</th><th class="r">Karyawan</th><th class="r">Gaji + tunjangan + bonus</th><th class="r">BPJS (prsh + kary)</th><th class="r">PPh 21</th><th class="r">Diterima karyawan</th><th>Status</th></tr></thead><tbody>${L.map(o=>{const R=o.d.rows||[],un=!o.d.bayar||o.d.bayar==="utang";return `<tr class="click" data-doc="${o.id}"><td class="c">${fmtMasa(o.d.periode||o.tgl.slice(0,7))}</td><td>${esc(o.pt)}</td><td class="r">${R.length}</td><td class="r">${fN(sumBy(R,r=>N(r.gaji)+N(r.tunj)+N(r.lain)))}</td><td class="r">${fN(sumBy(R,r=>N(r.kesP)+N(r.tkP)+N(r.kesK)+N(r.tkK)))}</td><td class="r">${fN(sumBy(R,r=>r.pph))}</td><td class="r">${fN(sumBy(R,r=>r.net))}</td><td>${un?`<span class="st belum">Utang gaji</span>`:`<span class="st lunas">Dibayar</span>`}</td></tr>`}).join("")}</tbody></table></div>`:emptyC("Belum ada penggajian di "+YR,kars.length?"Klik Proses gaji untuk membuat gaji bulan ini.":"Tambah data karyawan dulu di tab Karyawan.",kars.length?`<button class="btn primary" type="button" data-new="gaji">+ Proses gaji</button>`:`<button class="btn primary" type="button" data-gt="kar">Ke tab Karyawan</button>`);
+  h+=L.length?`<div class="tw"><table class="t"><thead><tr><th>Masa</th><th>PT</th><th class="r">Karyawan</th><th class="r">Gaji + tunjangan + bonus</th><th class="r">BPJS (prsh + kary)</th><th class="r">PPh 21</th><th class="r">Diterima karyawan</th><th>Status</th><th></th></tr></thead><tbody>${L.map(o=>{const R=o.d.rows||[],un=!o.d.bayar||o.d.bayar==="utang";return `<tr class="click" data-doc="${o.id}"><td class="c">${fmtMasa(o.d.periode||o.tgl.slice(0,7))}</td><td>${esc(o.pt)}</td><td class="r">${R.length}</td><td class="r">${fN(sumBy(R,r=>N(r.gaji)+N(r.tunj)+N(r.lain)))}</td><td class="r">${fN(sumBy(R,r=>N(r.kesP)+N(r.tkP)+N(r.kesK)+N(r.tkK)))}</td><td class="r">${fN(sumBy(R,r=>r.pph))}</td><td class="r">${fN(sumBy(R,r=>r.net))}</td><td>${un?`<span class="st belum">Utang gaji</span>`:`<span class="st lunas">Dibayar</span>`}</td><td><button class="btn sm" type="button" data-slip="${o.id}">🧾 Slip</button></td></tr>`}).join("")}</tbody></table></div>`:emptyC("Belum ada penggajian di "+YR,kars.length?"Klik Proses gaji untuk membuat gaji bulan ini.":"Tambah data karyawan dulu di tab Karyawan.",kars.length?`<button class="btn primary" type="button" data-new="gaji">+ Proses gaji</button>`:`<button class="btn primary" type="button" data-gt="kar">Ke tab Karyawan</button>`);
   $("#v-gaji").innerHTML=h;
+}
+
+/* ---------- Tunjangan karyawan & slip gaji ---------- */
+const TJ_DEF=[["hadir","Insentif kehadiran","6-1004"],["kinerja","Insentif kinerja","6-1005"],["obat","Tunjangan pengobatan","6-1006"],["bpjskes","Tunjangan BPJS Kesehatan","6-1007"],["bpjstk","Tunjangan BPJS Ketenagakerjaan","6-1008"],["pph","Tunjangan pajak PPh 21","6-1009"],["transport","Tunjangan transport","6-1010"],["makan","Tunjangan makan","6-1011"],["lain","Tunjangan lainnya","6-1012"]].map(x=>({k:x[0],n:x[1],akun:x[2],bpjs:false}));
+const TJ=()=>(D.settings.tunj&&D.settings.tunj.length?D.settings.tunj:TJ_DEF);
+const tjOf=kd=>kd.tj?Object.assign({},kd.tj):(N(kd.tunj)?{lain:N(kd.tunj)}:{});
+const tjSum=tj=>Object.keys(tj||{}).reduce((s,k)=>s+N(tj[k]),0);
+const rekBal=(id,to)=>LINES.reduce((s,l)=>l.rek===id&&(!to||l.tgl<=to)?s+l.d-l.k:s,0);
+function openTunj(){
+  if(!canSet()){toast("Hanya akun Finance kelola semua PT");return}
+  EDK={kind:"tunj",id:"",o:{list:JSON.parse(JSON.stringify(TJ()))}};$("#edTtl").textContent="Jenis tunjangan karyawan";paintTunj();$("#edDel").hidden=true;$("#edSave").hidden=false;$("#edDlg").showModal();
+}
+function paintTunj(){
+  const L=EDK.o.list;
+  $("#edBody").innerHTML=`<div class="full"><div class="tw" style="border:0"><table class="t"><thead><tr><th>Nama tunjangan</th><th>Akun beban</th><th title="Ikut dihitung sebagai dasar upah BPJS">Dasar BPJS</th><th></th></tr></thead><tbody>${L.map((t,i)=>`<tr><td><input data-tjn="${i}" value="${esc(t.n)}" maxlength="60" style="width:100%"></td><td><select data-tja="${i}">${akOpts(a=>["beban","hpp"].includes(a.jenis),t.akun)}</select></td><td class="c"><input type="checkbox" data-tjb="${i}"${t.bpjs?" checked":""}></td><td>${TJ_DEF.some(d=>d.k===t.k)?"":`<button type="button" class="rx" data-tjx="${i}" aria-label="Hapus">×</button>`}</td></tr>`).join("")}</tbody></table></div>
+    <button type="button" class="addr" data-tjadd>+ Tambah jenis tunjangan</button><p class="hint">Centang "Dasar BPJS" untuk tunjangan tetap yang ikut dihitung sebagai upah BPJS (gaji pokok selalu ikut). Tunjangan tambahan bisa pakai akun "Tunjangan Lainnya" atau buat akun baru di Daftar Akun.</p></div><div class="err" id="ed_err" role="alert"></div>`;
+}
+function readTunj(){const L=EDK.o.list;$$("#edBody [data-tjn]").forEach(e=>L[+e.dataset.tjn].n=e.value.trim());$$("#edBody [data-tja]").forEach(e=>L[+e.dataset.tja].akun=e.value);$$("#edBody [data-tjb]").forEach(e=>L[+e.dataset.tjb].bpjs=e.checked)}
+$("#edBody").addEventListener("click",e=>{if(!EDK||EDK.kind!=="tunj")return;
+  if(e.target.closest("[data-tjadd]")){readTunj();EDK.o.list.push({k:"x"+Date.now().toString(36),n:"",akun:"6-1012",bpjs:false});paintTunj();const ins=$$("#edBody [data-tjn]");ins[ins.length-1].focus();return}
+  const x=e.target.closest("[data-tjx]");if(x){readTunj();EDK.o.list.splice(+x.dataset.tjx,1);paintTunj()}});
+$("#edFrm").addEventListener("submit",async e=>{
+  if(!EDK||EDK.kind!=="tunj")return;e.preventDefault();e.stopImmediatePropagation();readTunj();const L=EDK.o.list.filter(t=>t.n);
+  if(!L.length){$("#ed_err").textContent="Minimal satu jenis tunjangan.";return}
+  const S=JSON.parse(JSON.stringify(D.settings));S.tunj=L;const b=$("#edSave");b.disabled=true;
+  try{const r=await call("saveSettings",{settings:S});D.settings=Object.assign(D.settings,{tunj:r.settings.tunj});D.ver=r.ver;saveLocal();setDraft=null;$("#edDlg").close();toast("Jenis tunjangan tersimpan");render()}catch(x){$("#ed_err").textContent=x.message}finally{b.disabled=false}
+},true);
+function slipGaji(docId,only){
+  const o=DOCMAP[docId];if(!o)return;const p=ptOf(o.pt),nm=p.legal||("PT "+o.pt),per=fmtMasa(o.d.periode||o.tgl.slice(0,7)).replace(/^(\w+)/,m=>BLN_L[BLN.indexOf(m)]||m),T=TJ();
+  const rows=(o.d.rows||[]).filter((r,i)=>only===undefined||i===only);
+  const E=s=>esc(s==null?"":String(s)),line=(l,v,b)=>v||b?`<tr${b?' class="t"':""}><td>${E(l)}</td><td class="n">${fN(v)}</td></tr>`:"";
+  const slip=r=>{const k=KT[r.kar]||{},tj=r.tj||{},tjL=r.tj?Object.keys(tj).filter(x=>N(tj[x])).map(x=>[(T.find(t=>t.k===x)||{n:x}).n,N(tj[x])]):(N(r.tunj)?[["Tunjangan",N(r.tunj)]]:[]);
+    const masuk=N(r.gaji)+tjSum(r.tj)+(r.tj?0:N(r.tunj))+N(r.lain),pot=N(r.kesK)+N(r.tkK)+N(r.pph);
+    return `<div class="slip"><div class="hd"><div><b>${E(nm)}</b><small>${E(p.alamat||"")}</small></div><div style="text-align:right"><b>SLIP GAJI</b><small>${E(per)}</small></div></div>
+    <table class="id"><tr><td>Nama</td><td>: <b>${E(r.nama||k.nama)}</b></td><td>Status PTKP</td><td>: ${E(r.ptkp||"")}</td></tr><tr><td>Jabatan</td><td>: ${E(k.pic||"-")}</td><td>NPWP / NIK</td><td>: ${E(k.npwp||"-")}</td></tr></table>
+    <div class="cols"><div><h4>Penerimaan</h4><table>${line("Gaji pokok",N(r.gaji),0)}${tjL.map(x=>line(x[0],x[1])).join("")}${line("THR / bonus",N(r.lain))}${line("Total penerimaan",masuk,1)}</table></div>
+    <div><h4>Potongan</h4><table>${line("BPJS Kesehatan (1%)",N(r.kesK))}${line("BPJS Ketenagakerjaan (JHT + JP)",N(r.tkK))}${line("PPh 21",N(r.pph))}${pot?"":`<tr><td colspan="2" style="color:#777">Tidak ada potongan</td></tr>`}${line("Total potongan",pot,1)}</table></div></div>
+    <div class="thp"><span>Gaji bersih diterima (take home pay)</span><b>Rp ${fN(r.net)}</b></div>
+    <p class="note">Iuran BPJS yang dibayar perusahaan (tidak memotong gaji): Kesehatan Rp ${fN(r.kesP)} · Ketenagakerjaan Rp ${fN(r.tkP)}. Dasar PPh 21 (bruto) Rp ${fN(r.bruto)}, tarif TER ${terRate(r.ptkp||"TK/0",N(r.bruto))}%.</p>
+    <div class="ttd"><div>Diterima oleh,<br><br><br><br>${E(r.nama||k.nama)}</div><div>${E(o.pt)}, ${fmtD(o.tgl)}<br><br><br><br>Bagian Keuangan</div></div></div>`};
+  const html=`<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Slip Gaji ${E(o.pt)} ${E(per)}</title><style>
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#111;margin:0;background:#eef0f3;font-size:13px}.bar{position:sticky;top:0;background:#111;color:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center;font-size:14px;z-index:2}.bar button{border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer}
+.slip{background:#fff;max-width:760px;margin:16px auto;padding:30px 34px;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.08)}.hd{display:flex;justify-content:space-between;gap:12px;border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:12px}.hd b{font-size:15px}.hd small{display:block;color:#555;margin-top:2px}
+table{width:100%;border-collapse:collapse}td{padding:4px 2px;vertical-align:top}.id td:nth-child(1),.id td:nth-child(3){color:#555;width:110px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:14px}h4{margin:0 0 6px;font-size:13px;border-bottom:1px solid #ccc;padding-bottom:4px}
+.cols td{border-bottom:1px dotted #ddd}.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}tr.t td{font-weight:700;border-top:1px solid #111;border-bottom:0}.thp{display:flex;justify-content:space-between;align-items:center;background:#f1f3f8;border-radius:6px;padding:12px 14px;margin-top:16px;font-weight:600}.thp b{font-size:18px}
+.note{color:#555;font-size:11.5px;margin:10px 0 0}.ttd{display:flex;justify-content:space-between;margin-top:26px;text-align:center}.ttd div{width:40%}
+@media print{body{background:#fff}.bar{display:none}.slip{box-shadow:none;margin:0 auto;page-break-after:always;border-radius:0}@page{size:A4;margin:14mm}}@media (max-width:600px){.cols{grid-template-columns:1fr}.slip{padding:18px 14px;margin:0 0 8px}}
+</style></head><body><div class="bar"><span style="flex:1">Slip gaji ${E(o.pt)} · ${E(per)} · ${rows.length} karyawan</span><button onclick="print()">Cetak / Simpan PDF</button></div>${rows.map(slip).join("")}</body></html>`;
+  const w=window.open("","_blank");if(!w){toast("Pop-up diblokir browser. Izinkan pop-up lalu coba lagi.");return}w.document.open();w.document.write(html);w.document.close();
 }
 
 /* ---------- Aset Tetap ---------- */
@@ -1337,7 +1399,7 @@ const CUR_M=()=>TODAY.slice(0,7);
 const locD=iso=>{const d=new Date(iso);return isNaN(d)?String(iso||"").slice(0,10):d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
 function tbDefM(pt){const s=lockS(pt);if(!s)return addM(CUR_M(),-1);const n=addM(s,1);return n>CUR_M()?s:n}
 const TB_MAN=[["bukti","Bukti transaksi lengkap & diarsipkan","Nota, invoice, bukti transfer bulan ini sudah dilampirkan atau disimpan."],["piut","Piutang & utang sudah dicocokkan","Saldo per klien / vendor sudah dicek, invoice yang lewat jatuh tempo sudah ditagih."],["kasbon","Kasbon & uang muka karyawan sudah dicek","Sisa kasbon sesuai catatan, yang sudah lunas sudah dipotong / dikembalikan."],["faktur","Faktur pajak sudah dicocokkan","PPN keluaran & masukan bulan ini sama dengan e-Faktur / Coretax.","pkp"]];
-function tbSaldo(P,m){const to=lastDay(m),g=agg("",to,P);return D.rek.filter(r=>r.pt===P).map(r=>{const x=g[r.akun]||{d:0,k:0};return {r,v:Math.round(x.d-x.k)}}).filter(x=>x.r.aktif!=="tidak"||x.v)}
+function tbSaldo(P,m){const to=lastDay(m);return D.rek.filter(r=>r.pt===P).map(r=>({r,v:Math.round(rekBal(r.id,to))})).filter(x=>x.r.aktif!=="tidak"||x.v)}
 function tbChecks(P,m){
   const dr=tbDraft||{rek:{},c:{}},out=[],to=lastDay(m);
   const S=tbSaldo(P,m);
@@ -1488,7 +1550,7 @@ function thReport(P,Y){
   const ek=ekuitas(Y+"-01-01",to,P),ak=arusKas(Y+"-01-01",to,P),akL=x=>r2("&nbsp;&nbsp;"+E(x.l),x.v,"");
   // CALK angka
   const bal=(ak_,t)=>{const x=agg("",t,P)[ak_];return x?x.d-x.k:0};
-  const kasR=D.rek.filter(r=>r.pt===P).map(r=>({n:r.nama+(r.norek?" ("+r.bank+" "+r.norek+")":""),v:bal(r.akun,to),v0:bal(r.akun,to0)})).filter(x=>Math.round(x.v)||Math.round(x.v0));
+  const kasR=D.rek.filter(r=>r.pt===P).map(r=>({n:r.nama+(r.norek?" ("+r.bank+" "+r.norek+")":""),v:rekBal(r.id,to),v0:rekBal(r.id,to0)})).filter(x=>Math.round(x.v)||Math.round(x.v0));
   const byK=(akun,t,sg)=>{const m={};LINES.forEach(l=>{if(l.pt!==P||l.akun!==akun||l.tgl>t)return;m[l.kontak||""]=(m[l.kontak||""]||0)+(l.d-l.k)*sg});return Object.keys(m).filter(k=>Math.round(m[k])).map(k=>({n:ktNm(k)||"(tanpa nama)",v:m[k]})).sort((a,b)=>b.v-a.v)};
   const piu=byK(A.PIUT,to,1),utg=byK(A.UTANG,to,-1);
   const grpAk=(fl,t,t0,sg)=>D.akun.filter(fl).map(a=>({n:a.nama,v:bal(a.kode,t)*sg,v0:bal(a.kode,t0)*sg})).filter(x=>Math.round(x.v)||Math.round(x.v0));
@@ -1573,7 +1635,7 @@ function komCatat(g){
   const L=komRows().filter(r=>r.ok&&!r.done&&r.o.pt+"|"+r.per+"|"+r.nm===g);if(!L.length)return;const r0=L[0],kd=karD(r0.k);
   const pj=kd.kpph!==undefined?kd.kpph:(r0.per==="agen"?"PPh 23":(r0.k&&r0.k.tipe==="karyawan"?"":"PPh 21"));
   openDoc("beli",null,{pt:r0.o.pt,kontak:r0.nm,ket:"Komisi "+KPER[r0.per].l.toLowerCase()+" "+r0.nm,
-    d:{items:L.map(r=>({akun:KPER[r.per].akun,ket:"Komisi "+r.o.no+" · "+ktNm(r.o.kontak),proyek:r.o.proyek||"",harga:r.kom})),bayar:"utang",ppnOn:false,ppnAmt:0,pphJenis:pj,pphPct:N(kd.kpct)||(pj==="PPh 23"?2:pj?2.5:0),komisi:L.map(r=>({doc:r.o.id,peran:r.per}))}});
+    d:{items:L.map(r=>({akun:KPER[r.per].akun,ket:"Komisi "+r.o.no+" · "+ktNm(r.o.kontak),proyek:r.o.proyek||"",harga:r.kom})),bayar:"utang",ppnOn:false,ppnAmt:0,pphJenis:pj,pphPct:N(kd.kpct)||(pj==="PPh 23"?2:pj==="PPh Final PP 55"?0.5:pj==="PPh 4(2)"?10:pj?2.5:0),komisi:L.map(r=>({doc:r.o.id,peran:r.per}))}});
 }
 
 /* ---------- Transaksi antar PT ---------- */
@@ -1672,7 +1734,7 @@ const PJ_ALL=["PPh 21","PPh 23","PPh 4(2)","PPh 25","PPh 26","PPN"];
 const PRS=()=>Object.assign({kesP:4,kesK:1,kesMax:12e6,jhtP:3.7,jhtK:2,jpP:2,jpK:1,jpMax:10547400,jkk:.24,jkm:.3},(setDraft||D.settings).payroll||{});
 function profilHTML(){
   if(!setDraft)setDraft=JSON.parse(JSON.stringify(D.settings));const S=setDraft,dis=canSet()?"":" disabled",k=S.kebijakan||{};
-  let h=S.pts.map((p,i)=>`<div class="ptc" data-pti="${i}"><h4><span>${esc(p.n)}</span>${p.pkp?`<span class="tg ok">PKP</span>`:`<span class="tg">Non-PKP</span>`}</h4><div class="r">
+  let h=S.pts.map((p,i)=>`<div class="ptc" data-pti="${i}"><h4><span>${esc(p.n||"PT baru")}</span>${p._new&&canSet()?`<button type="button" class="btn sm" data-act="ptrm" data-i="${i}" style="margin-left:auto">Batal tambah</button>`:""}${p.pkp?`<span class="tg ok">PKP</span>`:`<span class="tg">Non-PKP</span>`}</h4><div class="r">
     <label class="f">Nama singkat<input data-k="n" value="${esc(p.n)}" maxlength="40"${dis}></label>
     <label class="f">Nama legal<input data-k="legal" value="${esc(p.legal||"")}" placeholder="PT …" maxlength="120"${dis}></label>
     <label class="f">Bentuk<select data-k="bentuk"${dis}>${["PT","PT Perorangan","CV"].map(x=>`<option${x===p.bentuk?" selected":""}>${x}</option>`).join("")}</select></label>
@@ -1683,6 +1745,7 @@ function profilHTML(){
     <label class="f">PKP sejak<input type="date" data-k="pkpSejak" value="${esc(p.pkpSejak||"")}"${dis}></label></div>
     <div class="cks"><label class="ck"><input type="checkbox" data-k="pkp"${p.pkp?" checked":""}${dis}> PKP (wajib PPN)</label>${PJ_ALL.filter(j=>j!=="PPN").map(j=>`<label class="ck"><input type="checkbox" data-pj="${j}"${(p.pajak||[]).includes(j)?" checked":""}${dis}> ${j}</label>`).join("")}</div>
     <p class="hint" style="margin-top:8px">Nomor invoice: ${esc((p.prefix||"XXX")+"/"+YR+"/"+TODAY.slice(5,7)+"/0001")}. Jenis pajak yang dicentang muncul di menu Pajak tiap bulan.</p></div>`).join("");
+  if(canSet())h+=`<div style="margin:-4px 0 14px"><button class="btn" type="button" data-act="ptadd">+ Tambah PT</button> <span class="hint">PT baru muncul di semua menu setelah disimpan.</span></div>`;
   h+=`<div class="ptc"><h4>Kebijakan akuntansi &amp; tarif</h4><div class="r">
     <label class="f">Pendapatan diakui<select data-kb="pendapatan"${dis}><option value="invoice"${k.pendapatan!=="selesai"?" selected":""}>Saat invoice dibuat</option><option value="selesai"${k.pendapatan==="selesai"?" selected":""}>Saat pekerjaan selesai</option></select></label>
     <label class="f">Batas nilai aset tetap (Rp)<input class="money" data-kb="asetMin" value="${mf(k.asetMin)}"${dis}></label>
@@ -1721,17 +1784,17 @@ function openEd(kind,id,extra){
     h+=F("nama","Nama",I("nama",'maxlength="120" required'),tp==="pelanggan")+F("pic",tp==="karyawan"||tp==="sales"?"Jabatan":"Kontak / PIC",I("pic",'maxlength="80"'))+F("wa","WhatsApp",I("wa",'inputmode="tel" maxlength="30"'))+F("email","Email",I("email",'type="email" maxlength="120"'))+F("npwp","NPWP / NIK",I("npwp",'maxlength="30"'))+F("pt","PT",`<select data-e="pt">${ptOpts(o.pt,"Semua PT")}</select>`);
     if(tp==="pelanggan"||tp==="vendor"||tp==="agen")h+=F("termin","Termin bayar (hari)",I("termin",'type="number" min="0" max="365"'))+F("pajak","Status pajak",Sel("pajak",[["badan","Badan usaha"],["orang","Orang pribadi"]]));
     if(tp==="karyawan"||tp==="sales"){const kd=(rec&&rec._d)||{},b=kd.bpjs||{kes:1,jht:1,jp:1,jkk:1};
-      h+=`<div class="full" style="border-top:1px solid var(--line);padding-top:10px;margin-top:4px"><b style="font-size:13.5px">Data gaji</b> <span class="hint">(untuk Payroll)</span></div>`+F("","Status PTKP",`<select data-ek="ptkp">${PTKP.map(x=>`<option${x===(kd.ptkp||"TK/0")?" selected":""}>${x}</option>`).join("")}</select>`)+F("","Tanggal masuk",`<input type="date" data-ek="masuk" value="${esc(kd.masuk||"")}">`)+F("","Gaji pokok / bulan",`<input class="money" data-ek="gaji" value="${mf(kd.gaji)}" inputmode="numeric">`)+F("","Tunjangan tetap / bulan",`<input class="money" data-ek="tunj" value="${mf(kd.tunj)}" inputmode="numeric">`)+
+      h+=`<div class="full" style="border-top:1px solid var(--line);padding-top:10px;margin-top:4px"><b style="font-size:13.5px">Data gaji</b> <span class="hint">(untuk Payroll)</span></div>`+F("","Status PTKP",`<select data-ek="ptkp">${PTKP.map(x=>`<option${x===(kd.ptkp||"TK/0")?" selected":""}>${x}</option>`).join("")}</select>`)+F("","Tanggal masuk",`<input type="date" data-ek="masuk" value="${esc(kd.masuk||"")}">`)+F("","Gaji pokok / bulan",`<input class="money" data-ek="gaji" value="${mf(kd.gaji)}" inputmode="numeric">`)+`<div class="full" style="margin-top:2px"><b style="font-size:13px">Tunjangan tetap / bulan</b> <span class="hint">(otomatis muncul saat proses gaji, bisa diubah tiap bulan)</span></div>`+(()=>{const tj=tjOf(kd);return TJ().map(t=>F("",esc(t.n),`<input class="money" data-etj="${esc(t.k)}" value="${mf(tj[t.k])}" inputmode="numeric" placeholder="0">`)).join("")})()+`<label class="ck full" style="justify-self:start"><input type="checkbox" data-ekc="gup"${kd.gup?" checked":""}> Tunjangan PPh 21 dihitung otomatis (perusahaan menanggung PPh 21 / gross-up)</label>`+
         `<div class="cks full"><span class="hint" style="align-self:center">Ikut BPJS:</span>${[["kes","Kesehatan"],["jht","JHT"],["jp","Jaminan Pensiun"],["jkk","JKK & JKM"]].map(x=>`<label class="ck"><input type="checkbox" data-eb="${x[0]}"${b[x[0]]?" checked":""}> ${x[1]}</label>`).join("")}</div>`}
-    if(["sales","karyawan","agen","vendor"].includes(tp)){const kd=(rec&&rec._d)||{},pj=kd.kpph!==undefined?kd.kpph:(tp==="agen"||tp==="vendor"?"PPh 23":tp==="sales"?"PPh 21":"");
-      h+=`<div class="full" style="border-top:1px solid var(--line);padding-top:10px;margin-top:4px"><b style="font-size:13.5px">Komisi</b> <span class="hint">(kalau jadi sales / agen di invoice)</span></div>`+F("","Komisi (% dari subtotal invoice)",`<input type="number" data-ek="komisi" value="${esc(kd.komisi||"")}" min="0" max="100" step="0.5" placeholder="mis. 10">`)
-        +F("","Potong pajak komisi",`<select data-ek="kpph">${[["","Tidak dipotong"],["PPh 21","PPh 21 (orang pribadi)"],["PPh 23","PPh 23 (badan)"]].map(x=>`<option value="${x[0]}"${x[0]===pj?" selected":""}>${x[1]}</option>`).join("")}</select>`)+F("","Tarif potongan (%)",`<input type="number" data-ek="kpct" value="${esc(kd.kpct||(pj==="PPh 23"?2:pj?2.5:""))}" min="0" max="30" step="0.5">`)}
+    if(["sales","karyawan","agen","vendor"].includes(tp)){const kd=(rec&&rec._d)||{},pj=kd.kpph!==undefined?kd.kpph:(tp==="agen"?"PPh 23":tp==="sales"?"PPh 21":"");
+      h+=`<div class="full" style="border-top:1px solid var(--line);padding-top:10px;margin-top:4px"><b style="font-size:13.5px">Potong pajak &amp; komisi</b> <span class="hint">(pajak dipakai otomatis saat catat pembelian / komisi)</span></div>`+F("","Komisi (% dari subtotal invoice)",`<input type="number" data-ek="komisi" value="${esc(kd.komisi||"")}" min="0" max="100" step="0.5" placeholder="mis. 10">`)
+        +F("","Potong pajak",`<select data-ek="kpph">${[["","Tidak dipotong"],["PPh 21","PPh 21 (orang pribadi)"],["PPh 23","PPh 23 (badan)"],["PPh 4(2)","PPh 4(2) final (mis. sewa)"],["PPh Final PP 55","PPh final 0,5% (UMKM, punya suket PP 55/2022)"]].map(x=>`<option value="${x[0]}"${x[0]===pj?" selected":""}>${x[1]}</option>`).join("")}</select>`)+F("","Tarif potongan (%)",`<input type="number" data-ek="kpct" value="${esc(kd.kpct||(pj==="PPh 23"?2:pj==="PPh Final PP 55"?0.5:pj==="PPh 4(2)"?10:pj?2.5:""))}" min="0" max="30" step="0.5">`)}
     h+=F("alamat","Alamat",I("alamat",'maxlength="300"'),1)+F("ket","Catatan",I("ket",'maxlength="300"'),1);
   }
   if(kind==="jasa")h+=F("nama","Nama jasa / paket",I("nama",'maxlength="120"'),1)+F("akun","Akun pendapatan",`<select data-e="akun">${akOpts(a=>a.jenis==="pendapatan",o.akun,"Pilih akun…")}</select>`)+F("harga","Harga standar (Rp)",`<input class="money" data-e="harga" value="${mf(o.harga)}" inputmode="numeric">`)+F("pt","PT",`<select data-e="pt">${ptOpts(o.pt,"Semua PT")}</select>`);
   if(kind==="akun"){h+=F("kode","Kode akun",I("kode",(rec?"readonly ":"")+'maxlength="15" placeholder="mis. 6-1306"'))+F("nama","Nama akun",I("nama",'maxlength="80"'))+F("jenis","Jenis",rec&&rec.sys?`<input value="${esc(JENIS[o.jenis])}" disabled>`:Sel("jenis",JENIS_OPTS))+F("normal","Saldo normal",rec&&rec.sys?`<input value="${o.normal==="K"?"Kredit":"Debit"}" disabled>`:Sel("normal",[["D","Debit"],["K","Kredit"]]))+F("grup","Kelompok (untuk laporan)",I("grup",'list="dl_grup" maxlength="60"'),1);
     if(rec)h+=`<p class="hint full">Kode tidak bisa diubah setelah dibuat.${rec.sys?" Akun ini dipakai jurnal otomatis.":""}</p>`}
-  if(kind==="rek")h+=F("nama","Nama rekening",I("nama",'maxlength="60" placeholder="mis. BCA Vorent"'),1)+F("pt","PT",`<select data-e="pt"${rec?" disabled":""}>${ptOpts(o.pt)}</select>`)+F("tipe","Jenis",rec?`<input value="${o.tipe==="kas"?"Kas tunai":"Bank"}" disabled>`:Sel("tipe",[["bank","Bank"],["kas","Kas tunai"]]))+F("bank","Nama bank",I("bank",'maxlength="40" placeholder="BCA / Mandiri / Kas"'))+F("norek","No rekening",I("norek",'maxlength="40" inputmode="numeric"'))+(rec?`<p class="hint full">Akun COA: ${esc(rec.akun)}</p>`:`<p class="hint full">Akun COA dibuat otomatis (1-12xx untuk bank, 1-11xx untuk kas).</p>`);
+  if(kind==="rek")h+=F("nama","Nama rekening",I("nama",'maxlength="60" placeholder="mis. BCA Vorent"'),1)+F("pt","PT",`<select data-e="pt"${rec?" disabled":""}>${ptOpts(o.pt)}</select>`)+F("tipe","Jenis",rec?`<input value="${o.tipe==="kas"?"Kas tunai":"Bank"}" disabled>`:Sel("tipe",[["bank","Bank"],["kas","Kas tunai"]]))+F("bank","Nama bank",I("bank",'maxlength="40" placeholder="BCA / Mandiri / Kas"'))+F("norek","No rekening",I("norek",'maxlength="40" inputmode="numeric"'))+F("akun","Akun COA",`<select data-e="akun">${akOpts(a=>a.jenis==="aset"&&(/^(Kas|Bank)$/i.test(a.grup||"")||D.rek.some(r=>r.akun===a.kode)),o.akun||"","Pilih akun Kas / Bank…")}</select>`,1)+`<p class="hint full">Pilih akun Kas / Bank di Daftar Akun. Satu akun (mis. Bank BCA) boleh dipakai beberapa rekening & PT; saldo tetap terpisah per rekening. Butuh bank lain? Tambah akun di Daftar Akun dengan kelompok "Bank".</p>`;
   h+=`<label class="ck full" style="justify-self:start"><input type="checkbox" data-e="aktif"${o.aktif!=="tidak"?" checked":""}> Aktif</label><div class="err" id="ed_err" role="alert"></div>`;
   $("#edBody").innerHTML=h;
   $$("#edBody input,#edBody select").forEach(el=>{if(!canW())el.disabled=true});
@@ -1741,7 +1804,9 @@ function openEd(kind,id,extra){
 $("#edFrm").addEventListener("submit",async e=>{
   e.preventDefault();if(!canW()||!EDK)return;const o=Object.assign({},EDK.o);
   $$("#edBody [data-e]").forEach(el=>{const k=el.dataset.e;if(el.type==="checkbox")o[k]=el.checked?"ya":"tidak";else if(el.classList.contains("money"))o[k]=mv(el.value);else if(!el.disabled)o[k]=el.value.trim()});
-  if($("#edBody [data-ek]")){const kd=Object.assign({},(EDK.o&&EDK.o._d)||{});$$("#edBody [data-ek]").forEach(el=>{kd[el.dataset.ek]=el.classList.contains("money")?mv(el.value):el.value});kd.bpjs={};$$("#edBody [data-eb]").forEach(el=>{kd.bpjs[el.dataset.eb]=el.checked?1:0});o.data=JSON.stringify(kd)}
+  if($("#edBody [data-ek]")){const kd=Object.assign({},(EDK.o&&EDK.o._d)||{});$$("#edBody [data-ek]").forEach(el=>{kd[el.dataset.ek]=el.classList.contains("money")?mv(el.value):el.value});
+    if($("#edBody [data-etj]")){kd.tj={};$$("#edBody [data-etj]").forEach(el=>{const v=mv(el.value);if(v)kd.tj[el.dataset.etj]=v});delete kd.tunj}
+    $$("#edBody [data-ekc]").forEach(el=>{kd[el.dataset.ekc]=el.checked?1:0});kd.bpjs={};$$("#edBody [data-eb]").forEach(el=>{kd.bpjs[el.dataset.eb]=el.checked?1:0});o.data=JSON.stringify(kd)}
   delete o._d;
   if(!String(o.nama||"").trim()){$("#ed_err").textContent="Isi nama dulu.";return}
   if(EDK.kind==="akun"&&!EDK.id&&AK[o.kode]){$("#ed_err").textContent="Kode "+o.kode+" sudah dipakai.";return}
@@ -1749,15 +1814,13 @@ $("#edFrm").addEventListener("submit",async e=>{
   const b=$("#edSave");b.disabled=true;
   try{if(EDK.kind==="akun"&&!EDK.id)o._new=1;const r=await call("save",{kind:EDK.kind,rec:o});const key=EDK.kind==="akun"?"kode":"id",list=EDK.kind==="rek"?"rek":EDK.kind;
     D[list]=D[list].filter(x=>x[key]!==r.rec[key]).concat([r.rec]);D.ver=r.ver;
-    if(EDK.kind==="rek"&&!D.akun.some(a=>a.kode===r.rec.akun))D.akun.push({kode:r.rec.akun,nama:r.rec.nama,jenis:"aset",normal:"D",grup:r.rec.tipe==="kas"?"Kas":"Bank",sys:"",aktif:"ya"});
-    else if(EDK.kind==="rek"){const a=D.akun.find(x=>x.kode===r.rec.akun);if(a)a.nama=r.rec.nama}
     saveLocal();prep();$("#edDlg").close();toast("Tersimpan");render()}
   catch(x){$("#ed_err").textContent=x.message}finally{b.disabled=false}
 });
 $("#edDel").addEventListener("click",async()=>{
   if(!EDK||!EDK.id||!confirm("Hapus data ini?"))return;
   try{const r=await call("del",{kind:EDK.kind,id:EDK.id});const key=EDK.kind==="akun"?"kode":"id",list=EDK.kind==="rek"?"rek":EDK.kind,old=(D[list]||[]).find(x=>x[key]===EDK.id);
-    D[list]=D[list].filter(x=>x[key]!==EDK.id);if(EDK.kind==="rek"&&old)D.akun=D.akun.filter(a=>a.kode!==old.akun);D.ver=r.ver;saveLocal();prep();$("#edDlg").close();toast("Dihapus");render()}
+    D[list]=D[list].filter(x=>x[key]!==EDK.id);D.ver=r.ver;saveLocal();prep();$("#edDlg").close();toast("Dihapus");render()}
   catch(x){$("#ed_err").textContent=x.message}
 });
 
@@ -1819,7 +1882,7 @@ function rImp(){
   let h="";
   if(!canW()){$("#v-imp").innerHTML=emptyC("Import hanya untuk akun Finance kelola");return}
   h+=`<div class="card" style="margin-bottom:14px"><div class="card-h"><h3>1. Pilih file mutasi rekening koran</h3><small>CSV / Excel dari bank, atau Excel catatan lama</small></div>
-    <div class="imp-map"><label class="f">Rekening<select id="im_rek">${rekOpts(PT,IMP&&IMP.rek,"Pilih rekening…")}</select></label><label class="f">Tahun (kalau tanggal tanpa tahun)<input id="im_yr" type="number" value="${esc(IMP?IMP.yr:YR)}" min="2000" max="2100"></label><label class="f" style="grid-column:span 2">File<input id="im_file" type="file" accept=".csv,.txt,.xls,.xlsx"></label></div>
+    <div class="imp-map"><label class="f">Rekening<select id="im_rek">${rekOpts(PT,IMP&&IMP.rek,"Pilih rekening…")}</select></label><label class="f">Tahun (kalau tanggal tanpa tahun)<input id="im_yr" type="number" value="${esc(IMP?IMP.yr:YR)}" min="2000" max="2100"></label><label class="f" style="grid-column:span 2">File<input id="im_file" type="file" accept=".csv,.txt,.xls,.xlsx"></label><label class="f" style="grid-column:span 2">Lampiran PDF rekening koran (opsional)<input id="im_pdf" type="file" accept="application/pdf,image/*"><small class="hint">${impPdf?"📎 "+esc(impPdf.name)+" · dilampirkan ke semua transaksi yang di-import":"Disimpan di Google Drive & ditautkan sebagai bukti tiap transaksi"}</small></label></div>
     ${D.rek.length?"":`<p class="hint">Tambah rekening dulu di Kas &amp; Bank.</p>`}<p class="hint">Format umum didukung: kolom Tanggal, Keterangan, dan Jumlah (dengan DB/CR) atau kolom Debet &amp; Kredit terpisah. Baris yang sudah pernah di-import otomatis dilewati.</p></div>`;
   if(IMP&&IMP.raw){const m=IMP.map,H=IMP.map.hr>=0?IMP.raw[IMP.map.hr]:IMP.raw[0].map((_,i)=>"Kolom "+(i+1)),co=sel=>H.map((x,i)=>`<option value="${i}"${i===sel?" selected":""}>${esc(String(x)||"Kolom "+(i+1))}</option>`).join("");
     h+=`<div class="card" style="margin-bottom:14px"><div class="card-h"><h3>2. Cocokkan kolom</h3><small>${IMP.fname}</small></div><div class="imp-map">
@@ -1840,6 +1903,7 @@ $("#v-imp").addEventListener("change",async e=>{
   const t=e.target;
   if(t.id==="im_rek"){if(IMP){IMP.rek=t.value;if(IMP.raw){impBuild()}render()}else IMP={rek:t.value,yr:$("#im_yr").value};return}
   if(t.id==="im_yr"){if(IMP){IMP.yr=t.value;if(IMP.raw&&IMP.rek)impBuild();render()}return}
+  if(t.id==="im_pdf"){impPdf=t.files[0]||null;if(impPdf&&impPdf.size>8e6){toast("File terlalu besar (maks 8 MB)");impPdf=null}rImp();return}
   if(t.id==="im_file"){const f=t.files[0];if(!f)return;const rek=$("#im_rek").value;if(!rek){toast("Pilih rekening dulu");t.value="";return}
     try{const raw=await readFileRows(f);if(!raw.length)throw new Error("File kosong");IMP={rek,yr:$("#im_yr").value||YR,raw,fname:f.name,map:guessCols(raw)};impF="perlu";impPg=0;impBuild();if(!IMP.rows.some(r=>!r.dup&&!r.pick))impF="semua";render();toast(IMP.rows.length+" baris terbaca")}
     catch(x){toast("Gagal membaca file: "+x.message)}return}
@@ -1847,6 +1911,7 @@ $("#v-imp").addEventListener("change",async e=>{
   if(t.dataset.imr!==undefined){const r=IMP.rows[+t.dataset.imr],[k,v]=t.value.split(/:(.*)/s);r.auto="";r.pick=!t.value?null:k==="akun"?{t:"akun",akun:v}:{t:k,doc:v};t.className="pick "+(r.pick?"auto":"need");
     const sm=$('[data-act="imsave"]'),n=IMP.rows.filter(x=>!x.dup&&x.pick).length;if(sm){sm.textContent="Simpan "+n+" baris ke pembukuan";sm.disabled=!n}}
 });
+let impPdf=null;
 async function impSave(){
   const I=IMP,rek=RK[I.rek],all=I.rows.filter(r=>!r.dup&&r.pick),ready=all.filter(r=>!isLocked(rek.pt,r.tgl));
   if(!ready.length){if(all.length)toast("Semua baris ada di periode yang sudah tutup buku.");return}
@@ -1855,6 +1920,7 @@ async function impSave(){
     if(r.pick.t==="akun")return Object.assign(base,{data:{rek:I.rek,arah:r.amt>0?"masuk":"keluar",lines:[{akun:r.pick.akun,ket:"",jml:Math.abs(r.amt)}],imp:r.key}});
     const o=DOCMAP[r.pick.doc];return Object.assign(base,{jenis:r.pick.t,kontak:o.kontak,data:{rek:I.rek,alok:[{doc:o.id,jml:Math.abs(r.amt)}],dp:0,biaya:0,imp:r.key}})});
   const b=$('[data-act="imsave"]');if(b){b.disabled=true;b.textContent="Menyimpan…"}
+  if(impPdf){try{if(b)b.textContent="Mengunggah PDF…";const url=await uploadFile(impPdf,"Rekening koran "+rek.nama+" "+(ready[0]||{}).tgl);recs.forEach(r=>r.bukti=url);impPdf=null}catch(x){toast("Gagal unggah PDF: "+x.message);if(b){b.disabled=false;b.textContent="Simpan"}return}if(b)b.textContent="Menyimpan…"}
   let n=0;
   try{for(let i=0;i<recs.length;i+=200){const res=await call("saveMany",{kind:"dok",recs:recs.slice(i,i+200)});D.dok=D.dok.concat(res.recs);D.ver=res.ver;n+=res.recs.length}
     toast(n+" baris tercatat")}
@@ -1918,7 +1984,7 @@ function pjRekap(masa,pt){
   D0.forEach(o=>{const d=o.d||{};
     if(o.jenis==="jual"){const c=calcJual(d);if(c.ppn)R.ppnK.push({o,nama:ktNm(o.kontak),npwp:npwpOf(o.kontak),dpp:c.sub,v:c.ppn});if(c.pph)R.kr23.push({o,nama:ktNm(o.kontak),npwp:npwpOf(o.kontak),dpp:c.sub,pct:N(d.pphPct),v:c.pph})}
     if(o.jenis==="beli"){const c=calcBeli(d);if(c.ppn)R.ppnM.push({o,nama:ktNm(o.kontak)||o.ket,npwp:npwpOf(o.kontak),dpp:c.sub,v:c.ppn});
-      if(c.pph){const x={o,nama:ktNm(o.kontak)||o.ket,npwp:npwpOf(o.kontak),dpp:c.sub,pct:N(d.pphPct),v:c.pph},j=d.pphJenis||"PPh 23";(j==="PPh 21"?R.p21n:j==="PPh 26"?R.p26:j==="PPh 4(2)"?R.p42:R.p23).push(x)}}
+      if(c.pph){const x={o,nama:ktNm(o.kontak)||o.ket,npwp:npwpOf(o.kontak),dpp:c.sub,pct:N(d.pphPct),v:c.pph},j=d.pphJenis||"PPh 23";if(j==="PPh Final PP 55")x.nama+=" (PP 55)";(j==="PPh 21"?R.p21n:j==="PPh 26"?R.p26:j==="PPh 4(2)"||j==="PPh Final PP 55"?R.p42:R.p23).push(x)}}
     if(o.jenis==="gaji")(d.rows||[]).forEach(r=>{if(N(r.pph)||N(r.bruto))R.p21.push({o,nama:r.nama||ktNm(r.kar),npwp:npwpOf(r.kar),ptkp:r.ptkp,bruto:N(r.bruto),ter:terRate(r.ptkp||"TK/0",N(r.bruto)),v:N(r.pph)})});
   });
   const t=a=>Math.round(sumBy(a,x=>x.v));
@@ -1947,7 +2013,7 @@ function pjRekapHTML(masa,pt){
   if(jl.includes("PPh 23")||jl.includes("PPh 26")||R.p23.length||R.p26.length)
     h+=card("PPh 23 / 26 dipotong · "+esc(pt),"bukti potong ke vendor",tb([cTgl,cNo,cNama,cDpp,cPct,cV("PPh 23")],R.p23,1)+(R.p26.length?`<b style="font-size:13.5px">PPh 26 (luar negeri)</b>`+tb([cTgl,cNo,cNama,cDpp,cPct,cV("PPh 26")],R.p26,1):"")+`<p style="margin:8px 2px 0">${cek(X.p23,pjBuku("PPh 23",masa,pt))}</p>${nw(R.p23)?`<p class="hint" style="color:var(--warn-ink)">${nw(R.p23)} vendor belum ada NPWP-nya. Tanpa NPWP tarif PPh 23 jadi 100% lebih tinggi; isi di Data Induk → Vendor.</p>`:""}`);
   if(jl.includes("PPh 4(2)")||R.p42.length)
-    h+=card("PPh 4(2) final · "+esc(pt),"mis. sewa kantor / bangunan",tb([cTgl,cNo,cNama,cDpp,cPct,cV("PPh 4(2)")],R.p42,1)+`<p style="margin:8px 2px 0">${cek(X.p42,pjBuku("PPh 4(2)",masa,pt))}</p>`);
+    h+=card("PPh 4(2) final · "+esc(pt),"sewa bangunan & PPh final 0,5% vendor UMKM (PP 55)",tb([cTgl,cNo,cNama,cDpp,cPct,cV("PPh 4(2)")],R.p42,1)+`<p style="margin:8px 2px 0">${cek(X.p42,pjBuku("PPh 4(2)",masa,pt))}</p>`);
   h+=card("PPh 23 dipotong klien · "+esc(pt),"kredit pajak untuk SPT Tahunan",tb([cTgl,cNo,cNama,cDpp,cPct,cV("PPh 23")],R.kr23,1)+(R.kr23.length?`<p class="hint">Minta bukti potong ke klien-klien ini. Totalnya jadi pengurang PPh Badan di SPT Tahunan.</p>`:""));
   return h;
 }
@@ -2052,6 +2118,7 @@ async function xlsx(){
 
 /* ---------- events ---------- */
 document.addEventListener("click",async e=>{
+  const sl=e.target.closest("[data-slip]");if(sl){e.preventDefault();e.stopPropagation();slipGaji(sl.dataset.slip,sl.dataset.si!==undefined?+sl.dataset.si:undefined);return}
   const v=e.target.closest("[data-view]");if(v){e.preventDefault();$$("dialog[open]").forEach(d=>{if(d.id==="moreDlg")d.close()});setView(v.dataset.view);return}
   const go=e.target.closest("[data-go]");if(go){e.preventDefault();const [vv,tb]=go.dataset.go.split(":");if(vv==="induk"){indTab=tb||"profil"}if(vv==="jurnal"&&canW()){openDoc("jurnal");return}setView(vv);return}
   const c=e.target.closest("[data-close]");if(c){c.closest("dialog").close();return}
@@ -2083,6 +2150,9 @@ document.addEventListener("click",async e=>{
   else if(act==="susut")catatSusut();
   else if(act.startsWith("tb"))tbAct(act,a);
   else if(act==="kmcat")komCatat(a.dataset.g);
+  else if(act==="tunj")openTunj();
+  else if(act==="ptadd"){setDraft.pts.push({n:"",legal:"",bentuk:"PT",npwp:"",alamat:"",berdiri:"",pkp:false,pkpSejak:"",prefix:"",pajak:["PPh 21","PPh 23","PPh 4(2)","PPh 25"],_new:1});rInduk();const ins=$$('#v-induk [data-pti] [data-k="n"]');if(ins.length)ins[ins.length-1].focus()}
+  else if(act==="ptrm"){setDraft.pts.splice(+a.dataset.i,1);rInduk()}
   else if(act==="apnew")openAntar();
   else if(act.startsWith("yr"))thAct(act,a);
   else if(act==="imrule")openRule();

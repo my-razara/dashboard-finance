@@ -40,6 +40,7 @@ const AKUN_JENIS = ['aset', 'kewajiban', 'ekuitas', 'pendapatan', 'hpp', 'beban'
 
 // Daftar akun standar perusahaan jasa (bisa diubah tim finance). sys = dipakai jurnal otomatis, tidak bisa dihapus.
 const DEF_COA = [
+  ['1-1001', 'Kas', 'aset', 'D', 'Kas', 1], ['1-1002', 'Bank BSI', 'aset', 'D', 'Bank', 1], ['1-1003', 'Bank BCA', 'aset', 'D', 'Bank', 1], ['1-1004', 'Bank Mandiri', 'aset', 'D', 'Bank', 1],
   ['1-1301', 'Piutang Usaha', 'aset', 'D', 'Piutang', 1], ['1-1302', 'Piutang Antar Perusahaan', 'aset', 'D', 'Piutang', 0],
   ['1-1401', 'Uang Muka Pembelian', 'aset', 'D', 'Uang Muka & Dibayar di Muka', 0], ['1-1402', 'Kasbon Karyawan', 'aset', 'D', 'Uang Muka & Dibayar di Muka', 0],
   ['1-1403', 'Biaya Dibayar di Muka', 'aset', 'D', 'Uang Muka & Dibayar di Muka', 0],
@@ -66,6 +67,11 @@ const DEF_COA = [
   ['5-1005', 'Biaya Ruang / Mitra Virtual Office', 'hpp', 'D', 'Beban Pokok Jasa', 0], ['5-1099', 'Beban Pokok Lainnya', 'hpp', 'D', 'Beban Pokok Jasa', 0],
   ['6-1001', 'Beban Gaji & Tunjangan', 'beban', 'D', 'Beban Karyawan', 0], ['6-1002', 'Beban BPJS', 'beban', 'D', 'Beban Karyawan', 0],
   ['6-1003', 'Beban THR & Bonus', 'beban', 'D', 'Beban Karyawan', 0],
+  ['6-1004', 'Insentif Kehadiran', 'beban', 'D', 'Beban Karyawan', 0], ['6-1005', 'Insentif Kinerja', 'beban', 'D', 'Beban Karyawan', 0],
+  ['6-1006', 'Tunjangan Pengobatan', 'beban', 'D', 'Beban Karyawan', 0], ['6-1007', 'Tunjangan BPJS Kesehatan', 'beban', 'D', 'Beban Karyawan', 0],
+  ['6-1008', 'Tunjangan BPJS Ketenagakerjaan', 'beban', 'D', 'Beban Karyawan', 0], ['6-1009', 'Tunjangan PPh 21', 'beban', 'D', 'Beban Karyawan', 0],
+  ['6-1010', 'Tunjangan Transport', 'beban', 'D', 'Beban Karyawan', 0], ['6-1011', 'Tunjangan Makan', 'beban', 'D', 'Beban Karyawan', 0],
+  ['6-1012', 'Tunjangan Lainnya', 'beban', 'D', 'Beban Karyawan', 0],
   ['6-1101', 'Beban Iklan & Pemasaran', 'beban', 'D', 'Beban Pemasaran', 0],
   ['6-1201', 'Beban Sewa Kantor', 'beban', 'D', 'Beban Umum & Administrasi', 0], ['6-1301', 'Beban Listrik, Internet & Telepon', 'beban', 'D', 'Beban Umum & Administrasi', 0],
   ['6-1302', 'Beban ATK & Perlengkapan', 'beban', 'D', 'Beban Umum & Administrasi', 0], ['6-1303', 'Beban Transportasi', 'beban', 'D', 'Beban Umum & Administrasi', 0],
@@ -88,6 +94,14 @@ const DEF_SET = {
   kebijakan: { pendapatan: 'invoice', asetMin: 2500000, susut: 'garis lurus', ppn: 12, dpp: '11/12', komisi: 'lunas' },
   aturan: [],   // aturan import rekening koran: [{ kata, akun }]
   // tarif BPJS (persen) & batas upah; bisa diubah di Data Induk
+  // jenis tunjangan karyawan: k = kode, n = nama, akun = akun beban, bpjs = ikut dasar upah BPJS
+  tunj: [
+    { k: 'hadir', n: 'Insentif kehadiran', akun: '6-1004', bpjs: false }, { k: 'kinerja', n: 'Insentif kinerja', akun: '6-1005', bpjs: false },
+    { k: 'obat', n: 'Tunjangan pengobatan', akun: '6-1006', bpjs: false }, { k: 'bpjskes', n: 'Tunjangan BPJS Kesehatan', akun: '6-1007', bpjs: false },
+    { k: 'bpjstk', n: 'Tunjangan BPJS Ketenagakerjaan', akun: '6-1008', bpjs: false }, { k: 'pph', n: 'Tunjangan pajak PPh 21', akun: '6-1009', bpjs: false },
+    { k: 'transport', n: 'Tunjangan transport', akun: '6-1010', bpjs: false }, { k: 'makan', n: 'Tunjangan makan', akun: '6-1011', bpjs: false },
+    { k: 'lain', n: 'Tunjangan lainnya', akun: '6-1012', bpjs: false }
+  ],
   payroll: { kesP: 4, kesK: 1, kesMax: 12000000, jhtP: 3.7, jhtK: 2, jpP: 2, jpK: 1, jpMax: 10547400, jkk: 0.24, jkm: 0.3 },
   kat: [],      // kategori versi lama (hanya untuk pemindahan data)
   tutup: {},    // tutup buku per PT: { Vorent: { s: 'yyyy-MM' (terkunci s.d. bulan ini), log: [...] } }
@@ -137,7 +151,7 @@ const keyOf_ = k => KEY[k] || 'id';
 function ensure_() {
   const props = PropertiesService.getScriptProperties();
   const sig = 'v2|' + Object.keys(F).map(k => F[k].map(f => f[0]).join(',')).join('|');
-  if (props.getProperty('SIG') === sig) return;
+  if (props.getProperty('SIG') === sig && props.getProperty('MIG_V3')) return;
   const ss = ss_();
   Object.keys(F).forEach(k => {
     let sh = ss.getSheetByName(SH[k]);
@@ -166,7 +180,39 @@ function ensure_() {
   const def = ss.getSheetByName('Sheet1') || ss.getSheetByName('Lembar1');
   if (def && def.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(def);
   migrate_();
+  migV3_();
   props.setProperty('SIG', sig);
+}
+
+// sekali saja: tambah akun standar baru (Kas, Bank BSI/BCA/Mandiri, tunjangan) & pindahkan rekening ke akun bank standar
+function migV3_() {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty('MIG_V3')) return;
+  const ak = read_('akun'), have = {};
+  ak.forEach(a => have[a.kode] = a);
+  const add = DEF_COA.filter(r => !have[r[0]]);
+  add.forEach(r => write_('akun', { kode: r[0], nama: r[1], jenis: r[2], normal: r[3], grup: r[4], sys: r[5] ? 'ya' : '', aktif: 'ya' }, 0));
+  const map = {}, rid = {}, reks = read_('rek');
+  reks.forEach(r => {
+    const a = have[r.akun];
+    if (!a || !/^1-1[12]\d\d$/.test(r.akun) || !/^(Kas|Bank)$/.test(a.grup)) return;
+    const t = (r.bank + ' ' + r.nama).toLowerCase();
+    const to = r.tipe === 'kas' ? '1-1001' : /bsi|syariah/.test(t) ? '1-1002' : /bca/.test(t) ? '1-1003' : /mandiri/.test(t) ? '1-1004' : '';
+    if (!to) return;
+    map[r.akun] = to; rid[r.akun] = r.id;
+    write_('rek', { akun: to }, r._row);
+  });
+  const olds = Object.keys(map);
+  if (olds.length) {
+    read_('dok').forEach(d => {
+      let js = String(d.data), ch = false;
+      olds.forEach(o => { const a = '"akun":"' + o + '"'; if (js.indexOf(a) >= 0) { js = js.split(a).join('"akun":"' + map[o] + '","rek":"' + rid[o] + '"'); ch = true; } });
+      if (ch) write_('dok', { data: js }, d._row);
+    });
+    const still = {}; read_('rek').forEach(r => still[r.akun] = 1);
+    read_('akun').filter(a => map[a.kode] && !still[a.kode]).map(a => a._row).sort((x, y) => y - x).forEach(r => ss_().getSheetByName(SH.akun).deleteRow(r));
+  }
+  props.setProperty('MIG_V3', new Date().toISOString() + ' ' + JSON.stringify(map));
 }
 
 // sekali saja: data versi lama (Transaksi + saldo awal rekening) → Dokumen; rekening diberi akun COA
@@ -401,13 +447,13 @@ function save(token, kind, rec) {
     if (kind === 'akun' && old && old.sys) { o.jenis = old.jenis; o.normal = old.normal; o.sys = old.sys; }
     if (!o[K]) o[K] = uid_();
     const now = new Date().toISOString();
-    if (kind === 'rek' && !o.akun && !(old && old.akun)) {
-      const used = {}; read_('akun').forEach(a => used[a.kode] = 1);
+    if (kind === 'rek') {
+      // rekening tinggal memilih akun Kas / Bank di Daftar Akun (satu akun bisa dipakai banyak rekening & PT)
       o.tipe = o.tipe === 'kas' ? 'kas' : 'bank';
-      o.akun = nextKode_(o.tipe === 'kas' ? '1-11' : '1-12', used);
-      write_('akun', { kode: o.akun, nama: o.nama, jenis: 'aset', normal: 'D', grup: o.tipe === 'kas' ? 'Kas' : 'Bank', sys: '', aktif: 'ya' }, 0);
-    } else if (kind === 'rek' && old && old.akun && o.nama && o.nama !== old.nama) {
-      const a = read_('akun').find(x => x.kode === old.akun); if (a) write_('akun', { nama: o.nama }, a._row);
+      if (!o.akun && old) o.akun = old.akun;
+      const a = read_('akun').find(x => x.kode === o.akun);
+      if (!a) throw new Error('Pilih akun COA untuk rekening ini (Kas / Bank)');
+      if (a.jenis !== 'aset') throw new Error('Akun rekening harus akun aset (Kas / Bank)');
     }
     if (kind === 'dok') {
       kunci_(set, o.pt, o.tgl);
@@ -476,7 +522,6 @@ function del(token, kind, id) {
       }
     }
     ss_().getSheetByName(SH[kind]).deleteRow(old._row);
-    if (kind === 'rek' && old.akun) { const a = read_('akun').find(x => x.kode === old.akun); if (a && !usedIn(old.akun)) ss_().getSheetByName(SH.akun).deleteRow(a._row); }
     return { ver: bump_() };
   } finally { lock.releaseLock(); }
 }
@@ -500,6 +545,7 @@ function saveSettings(token, s) {
       pendapatan: s.kebijakan.pendapatan === 'selesai' ? 'selesai' : 'invoice', asetMin: Math.max(0, Number(s.kebijakan.asetMin) || 0),
       susut: str(s.kebijakan.susut, 40) || 'garis lurus', ppn: Number(s.kebijakan.ppn) || 12, dpp: s.kebijakan.dpp === '1' ? '1' : '11/12',
       komisi: s.kebijakan.komisi === 'terbit' ? 'terbit' : 'lunas' } : cur.kebijakan,
+    tunj: Array.isArray(s.tunj) && s.tunj.length ? s.tunj.filter(t => t && str(t.k, 20) && str(t.n, 60)).slice(0, 40).map(t => ({ k: str(t.k, 20), n: str(t.n, 60), akun: str(t.akun, 20) || '6-1012', bpjs: !!t.bpjs })) : cur.tunj,
     payroll: s.payroll && typeof s.payroll === 'object' ? Object.keys(DEF_SET.payroll).reduce((o, k) => { o[k] = Math.max(0, Number(s.payroll[k]) || 0); return o; }, {}) : cur.payroll,
     aturan: Array.isArray(s.aturan) ? s.aturan.filter(a => a && str(a.kata, 60) && a.akun).map(a => ({ kata: str(a.kata, 60), akun: str(a.akun, 20) })).slice(0, 300) : cur.aturan,
     kat: cur.kat, tutup: cur.tutup, cek: cur.cek,

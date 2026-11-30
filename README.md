@@ -30,6 +30,14 @@ Login memakai akun aplikasi [Prospek](https://github.com/my-razara/dashboard-pro
 - **Komisi sales & agen** — isi Sales / Agen di invoice dan % komisi di Data Induk; menu Komisi menghitung komisi per invoice (saat lunas atau saat terbit), lalu Catat komisi membuat tagihan komisi (beban 5-1003/5-1004, potong PPh 21/23 otomatis) yang dibayar lewat Bayar tagihan vendor.
 - **Transaksi antar PT** — transfer/pinjam dana, dibayarin biaya PT lain, dan pelunasan: sekali catat langsung tercatat di kedua PT (Piutang/Utang Antar Perusahaan), saldo antar PT dicocokkan otomatis, hapus satu sisi = pasangannya ikut terhapus.
 
+- **Update Desember 2026 (revisi tim finance)**
+  - COA kas & bank standar: Kas, Bank BSI, Bank BCA, Bank Mandiri. Rekening PT tinggal memilih akun COA-nya (tidak membuat akun baru); satu akun bisa dipakai banyak rekening & PT, saldo tetap per rekening. Rekening lama otomatis dipindah ke akun standar.
+  - Tunjangan rinci (insentif kehadiran & kinerja, pengobatan, BPJS, PPh 21, transport, makan, lainnya + bisa tambah sendiri), masing-masing punya akun beban; nilai tetap di data karyawan, bisa diubah saat proses gaji; THR/bonus ke akun terpisah; tunjangan PPh 21 bisa gross-up otomatis.
+  - Slip gaji per karyawan (cetak / PDF).
+  - Lampiran PDF rekening koran di Import Data.
+  - Tambah PT lebih dari 3 (Data Induk → Profil PT & Pajak).
+  - PPh final 0,5% PP 55/2022 untuk vendor UMKM bersuket; potongan pajak default per vendor dipakai otomatis saat catat pembelian.
+
 Semua tahap dari roadmap tim finance sudah selesai. Modul Virtual Office menyusul.
 
 
