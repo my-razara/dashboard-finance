@@ -780,6 +780,7 @@ function applyUser(){
   $$("[data-pro-go]").forEach(a=>a.href=PRO_IN);
   // akun khusus Finance (tanpa Prospek): sembunyikan tombol pindah ke Prospek
   $$(".mode-sw,.mcard").forEach(el=>el.hidden=u.pro===false);
+  $$('[data-act="gantipin"]').forEach(el=>el.hidden=u.role!=="admin");   // ganti PIN hanya admin
   const d=new Date(TODAY+"T00:00:00");$("#tDate").textContent=HARI[d.getDay()]+", "+d.getDate()+" "+BLN_L[d.getMonth()]+" "+d.getFullYear();
   themeTxt();
 }
