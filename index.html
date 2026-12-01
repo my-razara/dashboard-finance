@@ -598,7 +598,7 @@ const BLN_L=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus",
 const HARI=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
 const fmtD=d=>{if(!d)return "";const [y,m,dd]=d.split("-");return +dd+" "+BLN[+m-1]+" "+y};
 const fmtDs=d=>{if(!d)return "";const [,m,dd]=d.split("-");return +dd+" "+BLN[+m-1]};
-const fN=n=>Math.round(N(n)).toLocaleString("id-ID");
+const _NF=new Intl.NumberFormat("id-ID");const fN=n=>_NF.format(Math.round(N(n)));
 const fA=n=>{n=Math.round(N(n));return n?(n<0?"("+fN(-n)+")":fN(n)):"–"};   // angka akuntansi: negatif dalam kurung
 const rp=n=>(n<0?"−":"")+"Rp "+fN(Math.abs(n));
 const rpS=n=>{const a=Math.abs(n),s=n<0?"−":"";if(a>=1e9)return s+"Rp "+(a/1e9).toLocaleString("id-ID",{maximumFractionDigits:1})+" M";if(a>=1e6)return s+"Rp "+(a/1e6).toLocaleString("id-ID",{maximumFractionDigits:1})+" jt";if(a>=1e3)return s+"Rp "+Math.round(a/1e3).toLocaleString("id-ID")+" rb";return s+"Rp "+Math.round(a)};
