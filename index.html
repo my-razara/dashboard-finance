@@ -2190,9 +2190,9 @@ function saveLocal(){sSet(D)}
 async function load(manual){
   syncTxt="memuat…";
   try{const d=await call("getAll");D=d;prep();saveLocal();syncTxt="tersinkron "+new Date().toTimeString().slice(0,5);
-    if($("#app").hidden)start();else if(!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest(".bar,#v-induk,#v-imp"))&&!document.querySelector("dialog[open]")){applyUser();fillPer();render()}
+    if(EMB||$("#app").hidden)start();else if(!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest(".bar,#v-induk,#v-imp"))&&!document.querySelector("dialog[open]")){applyUser();fillPer();render()}
     if(manual)toast("Data diperbarui")}
-  catch(e){if(e.code==="AUTH"||e.code==="NOFIN")return;if(e.code==="FINLOCK"){gate();$("#gBtn").onclick=null;$("#gTitle").textContent="Perlu update server";$("#gText").textContent="Server Prospek masih versi lama. Deploy ulang Code.gs Prospek: Manage deployments → Edit → New version.";$("#gBtn").href=PRO_IN;$("#gBtn").textContent="Kembali ke Prospek";return}
+  catch(e){if(e.code==="AUTH"||e.code==="NOFIN")return;if(EMB){embPost({ok:false,msg:"Data keuangan belum bisa dimuat: "+e.message});return}if(e.code==="FINLOCK"){gate();$("#gBtn").onclick=null;$("#gTitle").textContent="Perlu update server";$("#gText").textContent="Server Prospek masih versi lama. Deploy ulang Code.gs Prospek: Manage deployments → Edit → New version.";$("#gBtn").href=PRO_IN;$("#gBtn").textContent="Kembali ke Prospek";return}
     if(e.code==="NOAPI"){gate("NOAPI");return}syncTxt=navigator.onLine?"gagal memuat":"offline";if(D)render();else{gate();$("#gText").textContent="Gagal memuat data: "+e.message;$("#gBtn").textContent="Coba lagi";$("#gBtn").href="#";$("#gBtn").onclick=ev=>{ev.preventDefault();location.reload()}}}
 }
 /* ---------- ringkasan untuk Dashboard atasan (dimuat tersembunyi oleh Prospek) ---------- */
