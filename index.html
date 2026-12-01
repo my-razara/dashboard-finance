@@ -641,6 +641,7 @@ async function call0(action,payload){
 
 /* ---------- gate ---------- */
 function gate(kind){
+  if(typeof EMB!=="undefined"&&EMB)embPost({ok:false,msg:kind==="NOFIN"?"Akun ini belum punya akses Finance.":kind==="AUTH"||!kind?"Sesi Finance berakhir. Buka aplikasi Finance sekali, lalu muat ulang.":"Finance belum terhubung."});
   $("#app").hidden=true;$("#gate").hidden=false;$("#gBtn").hidden=false;
   const b=$("#gBtn");b.onclick=null;b.href=PRO_URL+"?ke=finance";b.textContent="Masuk lewat Prospek";$("#gHint").textContent="";
   if(kind==="NOAPI"){$("#gTitle").textContent="Finance belum terhubung";$("#gText").textContent="URL server Finance belum diisi di config.js. Ikuti panduan pemasangan (README).";b.href=PRO_IN;b.textContent="Kembali ke Prospek"}
@@ -2194,7 +2195,35 @@ async function load(manual){
   catch(e){if(e.code==="AUTH"||e.code==="NOFIN")return;if(e.code==="FINLOCK"){gate();$("#gBtn").onclick=null;$("#gTitle").textContent="Perlu update server";$("#gText").textContent="Server Prospek masih versi lama. Deploy ulang Code.gs Prospek: Manage deployments → Edit → New version.";$("#gBtn").href=PRO_IN;$("#gBtn").textContent="Kembali ke Prospek";return}
     if(e.code==="NOAPI"){gate("NOAPI");return}syncTxt=navigator.onLine?"gagal memuat":"offline";if(D)render();else{gate();$("#gText").textContent="Gagal memuat data: "+e.message;$("#gBtn").textContent="Coba lagi";$("#gBtn").href="#";$("#gBtn").onclick=ev=>{ev.preventDefault();location.reload()}}}
 }
-function start(){$("#gate").hidden=true;$("#app").hidden=false;applyUser();fillPer();setView(view)}
+/* ---------- ringkasan untuk Dashboard atasan (dimuat tersembunyi oleh Prospek) ---------- */
+const EMB=new URLSearchParams(location.search).get("embed")==="atasan";let embReq=null;
+function embPost(o){try{if(parent!==window)parent.postMessage(Object.assign({type:"finEmbed"},o),location.origin)}catch(e){}}
+if(EMB)window.addEventListener("message",e=>{if(e.origin!==location.origin||!e.data||e.data.type!=="bossfin")return;embReq=e.data;if(D&&D.akun)embRender()});
+function embRender(){
+  const q=embReq;if(!q||!D||!D.akun)return;
+  try{
+    const b=String(q.pt||"").toLowerCase(),all=pts(),hit=b?all.find(p=>p.n.toLowerCase()===b)||all.find(p=>p.n.toLowerCase().includes(b)):null,P=hit?hit.n:"";
+    const f=q.f,t=q.t,L=lr(f,t,P).t,pend=L.pendapatan+L.lain_p,beb=L.bebanAll,mg=mgData(t.slice(0,4),P);
+    const late=mg.umur.a+mg.umur.c+mg.umur.d+mg.umur.e;
+    const pm=addM(TODAY.slice(0,7),-1),pj=pjItems(pm,P),pjOk=pj.filter(x=>x.done).length,pjBad=pj.filter(x=>!x.done);
+    const k=(l,v,s)=>`<div class="card bx-k2"><small>${l}</small><b class="num">${v}</b>${s}</div>`;
+    const scope=P?esc(P):b?"semua PT (brand "+esc(q.pt)+" tidak cocok dengan nama PT)":"semua PT";
+    let h=`<div class="bx-k2s">${k("Kas &amp; bank sekarang",rpS(mg.kas),mg.runway!=null?`<span class="bx-d ${mg.runway<3?"dn":"up"}">cukup ±${mg.runway.toFixed(1).replace(".",",")} bulan</span>`:`<span class="bx-d">belum ada pengeluaran</span>`)}
+      ${k("Laba bersih",rpS(L.laba),`<span class="bx-d ${L.laba>=0?"up":"dn"}">margin ${pend?Math.round(L.laba/pend*100):0}%</span>`)}
+      ${k("Piutang (invoice)",rpS(mg.piuT),late>0.5?`<span class="bx-d dn">${rpS(late)} lewat jatuh tempo</span>`:`<span class="bx-d up">tidak ada yang telat</span>`)}
+      ${k("Pajak "+esc(BLN_L[+pm.slice(5)-1]),pj.length?pjOk+"/"+pj.length+" beres":"–",pjBad.length?`<span class="bx-d dn">${pjBad.length} belum beres</span>`:`<span class="bx-d up">${pj.length?"semua beres":"tidak ada"}</span>`)}</div>`;
+    const rows=(P?all.filter(p=>p.n===P):all).map(p=>{const x=lr(f,t,p.n).t;return {n:p.n,p:x.pendapatan+x.lain_p,b:x.bebanAll,l:x.laba}});
+    const tot=rows.reduce((a,x)=>({p:a.p+x.p,b:a.b+x.b,l:a.l+x.l}),{p:0,b:0,l:0});
+    h+=`<div class="bx-g2b"><div class="card bx-c"><h3>Laba rugi per PT <small>${esc(q.lbl||"")}</small></h3><div style="overflow-x:auto"><table class="bx-t"><thead><tr><th>PT</th><th class="r">Pendapatan</th><th class="r">Beban</th><th class="r">Laba</th></tr></thead><tbody>${rows.length?rows.map(x=>`<tr><td><b>${esc(x.n)}</b></td><td class="r">${rpS(x.p)}</td><td class="r">${rpS(x.b)}</td><td class="r" style="color:${x.l<0?"var(--bad-ink)":"var(--ok-ink)"}">${rpS(x.l)}</td></tr>`).join(""):`<tr><td colspan="4" class="mu">Belum ada PT.</td></tr>`}</tbody>${rows.length>1?`<tfoot><tr><td>Total</td><td class="r">${rpS(tot.p)}</td><td class="r">${rpS(tot.b)}</td><td class="r">${rpS(tot.l)}</td></tr></tfoot>`:""}</table></div></div>`;
+    const lg=lr(f,t,P).g,bb=[].concat(lg.hpp,lg.beban,lg.lain_b).sort((x,y)=>y.v-x.v),top=bb.slice(0,5),rest=bb.slice(5).reduce((a,x)=>a+x.v,0),mx=Math.max(1,...top.map(x=>x.v),rest);
+    h+=`<div class="card bx-c"><h3>Beban terbesar <small>${rpS(beb)}</small></h3>${top.length?`<table class="bx-t"><tbody>${top.map(x=>`<tr><td>${esc(x.a.nama)}<div class="bx-bar" style="margin-top:4px"><i style="width:${x.v/mx*100}%"></i></div></td><td class="r">${rpS(x.v)}</td></tr>`).join("")}${rest>0.5?`<tr><td>Lainnya<div class="bx-bar" style="margin-top:4px"><i style="width:${rest/mx*100}%"></i></div></td><td class="r">${rpS(rest)}</td></tr>`:""}</tbody></table>`:`<p class="mu" style="margin:4px 0">Belum ada beban di periode ini.</p>`}</div></div>`;
+    if(pjBad.length)h+=`<div class="card bx-c" style="margin-top:12px"><h3>Pajak belum beres <small>masa ${esc(BLN_L[+pm.slice(5)-1])}</small></h3><table class="bx-t"><tbody>${pjBad.slice(0,6).map(x=>`<tr><td><b>${esc(x.jenis)}</b><small class="mu" style="display:block">${esc(x.pt)}</small></td><td>${x.status==="setor"?"Sudah setor, belum lapor":"Belum setor"}</td><td class="r">${x.next?`<span class="tg ${daysTo(x.next)<0?"late":"dp"}">${daysTo(x.next)<0?"telat "+(-daysTo(x.next))+" hari":"batas "+esc(fmtD(x.next))}</span>`:""}</td></tr>`).join("")}${pjBad.length>6?`<tr><td colspan="3" class="mu">dan ${pjBad.length-6} lainnya — lihat menu Pajak di Finance</td></tr>`:""}</tbody></table></div>`;
+    h+=`<p class="bx-note">Cakupan: ${scope}. Angka dari pembukuan Finance (jurnal yang sudah dicatat).</p>`;
+    embPost({ok:true,html:h});
+  }catch(e){console.error(e);embPost({ok:false,msg:"Data keuangan belum bisa dihitung: "+e.message})}
+}
+function embStart(){$("#gate").hidden=true;embRender()}
+function start(){if(EMB){embStart();return}$("#gate").hidden=true;$("#app").hidden=false;applyUser();fillPer();setView(view)}
 setInterval(async()=>{if(!D||document.hidden||!navigator.onLine||document.querySelector("dialog[open]"))return;try{const v=await call("version");if(v!==D.ver)load()}catch(e){}},60000);
 (function boot(){
   if(!API){gate("NOAPI");return}
