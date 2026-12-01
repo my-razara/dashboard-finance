@@ -451,6 +451,8 @@ dialog.mid{width:min(620px,96vw)}
   .tr .pill select{font-size:13.5px}
   .hide-m{display:none}
 }
+.rq{color:#D92D20;font-weight:800}
+.req-note{margin:0 0 2px;font-size:12.5px;color:var(--ink-2)}.req-note.full{grid-column:1/-1}
 </style>
 </head>
 <body data-v="home">
@@ -565,7 +567,7 @@ dialog.mid{width:min(620px,96vw)}
       <label class="f full">Catatan<input id="pCat" maxlength="300" autocomplete="off"></label>
       <label class="ck full" id="pTrxL" style="justify-self:start"><input type="checkbox" id="pTrx"> Catat juga pembayarannya di pembukuan</label>
       <label class="f full" id="pRekL">Dibayar dari rekening<select id="pRek"></select></label>
-      <p class="hint full">Setor &amp; lapor tetap dilakukan di Coretax. Di sini dicatat statusnya dan buktinya.</p>
+      <p class="hint full">Semua kolom opsional — isi sesuai yang sudah dilakukan. Setor &amp; lapor tetap dilakukan di Coretax. Di sini dicatat statusnya dan buktinya.</p>
       <div class="err" id="pErr" role="alert"></div>
     </div>
     <div class="mf"><span class="sp"></span><button class="btn" type="button" data-close>Batal</button><button class="btn primary" type="submit">Simpan</button></div>
@@ -1051,7 +1053,15 @@ function mgSheet(){const M=mgData(YR),A2=[["Laporan Manajemen "+(PT||"Semua PT")
 let ED=null;
 const TTL={gaji:"Proses gaji",aset:"Aset tetap",susut:"Penyusutan",jual:"Penjualan (invoice)",terima:"Terima pembayaran",beli:"Pembelian / beban",bayar:"Bayar tagihan vendor",kas:"Uang masuk / keluar",pindah:"Pindah dana",jurnal:"Jurnal umum"};
 const KTIPE={jual:["pelanggan"],terima:["pelanggan"],beli:["vendor","agen"],bayar:["vendor","agen"]};
-const fld=(lbl,inner,cls)=>`<label class="f${cls?" "+cls:""}">${lbl}${inner}</label>`;
+// kolom wajib per jenis transaksi (diberi tanda *), selain itu opsional
+const REQL={_:["Tanggal","PT"],jual:["Pelanggan"],terima:["Pelanggan","Masuk ke rekening"],bayar:["Vendor / agen","Dari rekening"],kas:["Masuk ke rekening","Dari rekening"],pindah:["Dari rekening","Ke rekening","Jumlah"],
+  gaji:["Masa gaji"],aset:["Nama aset","Akun aset","Harga perolehan","Vendor"],beli:[]};
+const REQN={jual:"minimal 1 baris jasa berisi harga &amp; akun pendapatan",beli:"minimal 1 baris berisi jumlah &amp; akun · nama vendor wajib kalau belum dibayar",terima:"pilih invoice yang dibayar atau isi uang muka",bayar:"pilih tagihan yang dibayar",
+  kas:"minimal 1 baris berisi jumlah &amp; akun lawan",gaji:"minimal 1 karyawan di daftar gaji",aset:"nama vendor wajib kalau belum dibayar",jurnal:"minimal 2 baris berakun, debit = kredit"};
+const RQ=`<span class="rq" aria-hidden="true">*</span>`;
+const isReq=l=>typeof ED!=="undefined"&&ED&&(REQL._.includes(l)||(REQL[ED.jenis]||[]).includes(l));
+const fld=(lbl,inner,cls)=>`<label class="f${cls?" "+cls:""}">${isReq(lbl)?`<span>${lbl} ${RQ}</span>`:lbl}${inner}</label>`;
+const fixRq=h=>h.replace(/(<label class="f[^"]*"[^>]*>)([^<]+?)\s*(<span class="rq"[^>]*>\*<\/span>)/g,"$1<span>$2 $3</span>");
 const inp=(f,v,attr)=>`<input data-f="${f}" value="${esc(v==null?"":v)}" ${attr||""}>`;
 const defPt=()=>PT||(pts()[0]||{}).n||"";
 function openDoc(jenis,o,pre){
@@ -1094,6 +1104,7 @@ function paintDoc(){
   const ptSel=`<select data-f="pt">${ptOpts(ED.pt)}</select>`;
   if(ED.antar&&!ED.locked){const x=ED.d.antar;h+=`<div class="lockb full" style="background:var(--acc-soft);color:var(--acc-ink)">⇄ Transaksi antar PT (${esc(AJ[x.jenis]||"")}) dengan ${esc(x.pt)}. Pasangannya otomatis tercatat di ${esc(x.pt)}. Untuk mengubah, hapus lalu catat ulang dari menu Antar PT; pasangannya ikut terhapus.</div>`}
   if(ED.locked)h+=`<div class="lockb full">🔒 ${fmtMasa(ED.tgl.slice(0,7))} ${esc(ED.pt)} sudah tutup buku, transaksi ini hanya bisa dilihat.${canW()?" Kalau perlu diubah, buka kembali periodenya di menu Tutup Buku.":""}</div>`;
+  if(!ED.locked&&canW())h+=`<p class="req-note full">Kolom bertanda ${RQ} wajib diisi${REQN[J]?" · "+REQN[J]:""}. Kolom lainnya opsional (boleh dikosongkan).</p>`;
   h+=fld("Tanggal",`<input type="date" data-f="tgl" value="${esc(ED.tgl)}">`)+fld("PT",ptSel);
   if(J==="jual"){
     h+=fld("Pelanggan",inp("kontak",ED.kontak,'list="dl_pel" placeholder="Nama pelanggan" autocomplete="off"'))+fld("No invoice",inp("no",ED.no,'placeholder="otomatis"'));
@@ -1682,13 +1693,13 @@ function paintAntar(){
   const o=EDK.o,L=ptNames(),F=(l,inner,full)=>`<label class="f${full?" full":""}">${l}${inner}</label>`,po=(sel,ex)=>L.filter(n=>n!==ex).map(n=>`<option${n===sel?" selected":""}>${esc(n)}</option>`).join("");
   if(o.a===o.b)o.b=L.find(x=>x!==o.a);
   const fromL=o.jenis==="lunas"?"PT yang membayar kembali":"PT yang mengeluarkan uang",toL=o.jenis==="lunas"?"PT yang menerima pengembalian":o.jenis==="biaya"?"PT pemilik biaya":"PT penerima dana";
-  let h=F("Jenis",`<select data-ap="jenis">${Object.keys(AJ).map(k=>`<option value="${k}"${o.jenis===k?" selected":""}>${AJ[k]}</option>`).join("")}</select>`,1)+F("Tanggal",`<input type="date" data-ap="tgl" value="${esc(o.tgl)}">`)+F("Jumlah",`<input class="money" data-ap="jml" value="${mf(o.jml)}" inputmode="numeric" placeholder="0">`);
-  h+=F(fromL,`<select data-ap="a">${po(o.a)}</select>`)+F("Dari rekening",`<select data-ap="ra">${rekOpts(o.a,o.ra,"Pilih rekening…")}</select>`);
-  h+=F(toL,`<select data-ap="b">${po(o.b,o.a)}</select>`)+(o.jenis==="biaya"?F("Akun biaya di "+esc(o.b),`<select data-ap="akun">${akOpts(a=>["beban","hpp","lain_b"].includes(a.jenis),o.akun,"Pilih akun…")}</select>`):F("Ke rekening",`<select data-ap="rb">${rekOpts(o.b,o.rb,"Pilih rekening…")}</select>`));
+  let h=`<p class="req-note full">Kolom bertanda ${RQ} wajib diisi. Proyek &amp; keterangan opsional.</p>`+F("Jenis",`<select data-ap="jenis">${Object.keys(AJ).map(k=>`<option value="${k}"${o.jenis===k?" selected":""}>${AJ[k]}</option>`).join("")}</select>`,1)+F("Tanggal "+RQ,`<input type="date" data-ap="tgl" value="${esc(o.tgl)}">`)+F("Jumlah "+RQ,`<input class="money" data-ap="jml" value="${mf(o.jml)}" inputmode="numeric" placeholder="0">`);
+  h+=F(fromL+" "+RQ,`<select data-ap="a">${po(o.a)}</select>`)+F("Dari rekening "+RQ,`<select data-ap="ra">${rekOpts(o.a,o.ra,"Pilih rekening…")}</select>`);
+  h+=F(toL+" "+RQ,`<select data-ap="b">${po(o.b,o.a)}</select>`)+(o.jenis==="biaya"?F("Akun biaya di "+esc(o.b)+" "+RQ,`<select data-ap="akun">${akOpts(a=>["beban","hpp","lain_b"].includes(a.jenis),o.akun,"Pilih akun…")}</select>`):F("Ke rekening "+RQ,`<select data-ap="rb">${rekOpts(o.b,o.rb,"Pilih rekening…")}</select>`));
   if(o.jenis==="biaya")h+=F("Proyek (opsional)",`<input data-ap="proyek" value="${esc(o.proyek||"")}" list="dl_proyek">`,1);
   h+=F("Keterangan",`<input data-ap="ket" value="${esc(o.ket||"")}" maxlength="200" placeholder="${o.jenis==="biaya"?"mis. Vorent bayarin Google Ads Izinin":"mis. Pinjaman modal kerja"}">`,1);
   h+=`<p class="hint full">${o.jenis==="dana"?`Tercatat: <b>${esc(o.a)}</b> uang keluar → Piutang ke ${esc(o.b)}; <b>${esc(o.b)}</b> uang masuk → Utang ke ${esc(o.a)}.`:o.jenis==="biaya"?`Tercatat: <b>${esc(o.a)}</b> uang keluar → Piutang ke ${esc(o.b)}; <b>${esc(o.b)}</b> mencatat biayanya → Utang ke ${esc(o.a)}.`:`Tercatat: <b>${esc(o.a)}</b> uang keluar → mengurangi Utang ke ${esc(o.b)}; <b>${esc(o.b)}</b> uang masuk → mengurangi Piutang ke ${esc(o.a)}.`}</p><div class="err" id="ed_err" role="alert"></div>`;
-  $("#edBody").innerHTML=h;
+  $("#edBody").innerHTML=fixRq(h);
 }
 $("#edBody").addEventListener("change",e=>{if(!EDK||EDK.kind!=="antar")return;const t=e.target;if(!t.dataset.ap)return;readAntar();if(["jenis","a","b"].includes(t.dataset.ap)){if(t.dataset.ap==="a"){EDK.o.ra=""}if(t.dataset.ap!=="jenis")EDK.o.rb="";paintAntar()}});
 function readAntar(){$$("#edBody [data-ap]").forEach(el=>{EDK.o[el.dataset.ap]=el.classList.contains("money")?mv(el.value):el.value})}
@@ -1787,7 +1798,8 @@ function openEd(kind,id,extra){
   EDK={kind,id:id||"",o};
   const tp=o.tipe,lb=kind==="kontak"?(TIPE_L[tp]||"Kontak"):{akun:"Akun",jasa:"Jasa / paket",rek:"Rekening"}[kind];
   $("#edTtl").textContent=(rec?"Ubah ":"Tambah ")+lb.toLowerCase();
-  const F=(k,l,inner,full)=>`<label class="f${full?" full":""}">${l}${inner}</label>`,I=(k,attr)=>`<input data-e="${k}" value="${esc(o[k]==null?"":o[k])}" ${attr||""}>`,Sel=(k,opts)=>`<select data-e="${k}">${opts.map(x=>`<option value="${esc(x[0])}"${String(o[k])===x[0]?" selected":""}>${esc(x[1])}</option>`).join("")}</select>`;
+  const RQK={kontak:["nama"],jasa:["nama"],akun:["kode","nama"],rek:["nama","pt"]}[kind]||[];
+  const F=(k,l,inner,full)=>`<label class="f${full?" full":""}">${l}${RQK.includes(k)?" "+RQ:""}${inner}</label>`,I=(k,attr)=>`<input data-e="${k}" value="${esc(o[k]==null?"":o[k])}" ${attr||""}>`,Sel=(k,opts)=>`<select data-e="${k}">${opts.map(x=>`<option value="${esc(x[0])}"${String(o[k])===x[0]?" selected":""}>${esc(x[1])}</option>`).join("")}</select>`;
   let h="";
   if(kind==="kontak"){
     if(tp!=="pelanggan")h+=F("tipe","Tipe",Sel("tipe",(tp==="karyawan"||tp==="sales"?["karyawan","sales"]:["vendor","agen"]).map(x=>[x,TIPE_L[x]])));
@@ -1806,7 +1818,8 @@ function openEd(kind,id,extra){
     if(rec)h+=`<p class="hint full">Kode tidak bisa diubah setelah dibuat.${rec.sys?" Akun ini dipakai jurnal otomatis.":""}</p>`}
   if(kind==="rek")h+=F("nama","Nama rekening",I("nama",'maxlength="60" placeholder="mis. BCA Vorent"'),1)+F("pt","PT",`<select data-e="pt"${rec?" disabled":""}>${ptOpts(o.pt)}</select>`)+F("tipe","Jenis",rec?`<input value="${o.tipe==="kas"?"Kas tunai":"Bank"}" disabled>`:Sel("tipe",[["bank","Bank"],["kas","Kas tunai"]]))+F("bank","Nama bank",I("bank",'maxlength="40" placeholder="BCA / Mandiri / Kas"'))+F("norek","No rekening",I("norek",'maxlength="40" inputmode="numeric"'))+F("akun","Akun COA",`<select data-e="akun">${akOpts(a=>a.jenis==="aset"&&(/^(Kas|Bank)$/i.test(a.grup||"")||D.rek.some(r=>r.akun===a.kode)),o.akun||"","Pilih akun Kas / Bank…")}</select>`,1)+`<p class="hint full">Pilih akun Kas / Bank di Daftar Akun. Satu akun (mis. Bank BCA) boleh dipakai beberapa rekening & PT; saldo tetap terpisah per rekening. Butuh bank lain? Tambah akun di Daftar Akun dengan kelompok "Bank".</p>`;
   h+=`<label class="ck full" style="justify-self:start"><input type="checkbox" data-e="aktif"${o.aktif!=="tidak"?" checked":""}> Aktif</label><div class="err" id="ed_err" role="alert"></div>`;
-  $("#edBody").innerHTML=h;
+  if(canW())h=`<p class="req-note full">Kolom bertanda ${RQ} wajib diisi. Kolom lainnya opsional.</p>`+h;
+  $("#edBody").innerHTML=fixRq(h);
   $$("#edBody input,#edBody select").forEach(el=>{if(!canW())el.disabled=true});
   $("#edDel").hidden=!rec||!canW()||(kind==="akun"&&rec.sys);$("#edSave").hidden=!canW();
   $("#edDlg").showModal();
@@ -2072,8 +2085,8 @@ $("#pjFrm").addEventListener("submit",async e=>{
 /* ---------- aturan import (form kecil) ---------- */
 function openRule(kata){
   EDK={kind:"rule",id:"",o:{}};$("#edTtl").textContent="Aturan otomatis import";
-  $("#edBody").innerHTML=`<label class="f full">Kalau keterangan bank mengandung<input data-e="kata" value="${esc(kata||"")}" placeholder="mis. GOOGLE, BIAYA ADM, PAYROLL" maxlength="60"></label>
-    <label class="f full">Catat ke akun<select data-e="akun">${akOpts(a=>!isBankAk(a.kode),"","Pilih akun…")}</select></label>
+  $("#edBody").innerHTML=`<label class="f full"><span>Kalau keterangan bank mengandung ${RQ}</span><input data-e="kata" value="${esc(kata||"")}" placeholder="mis. GOOGLE, BIAYA ADM, PAYROLL" maxlength="60"></label>
+    <label class="f full"><span>Catat ke akun ${RQ}</span><select data-e="akun">${akOpts(a=>!isBankAk(a.kode),"","Pilih akun…")}</select></label>
     ${(D.settings.aturan||[]).length?`<div class="full"><b style="font-size:13px;color:var(--ink-2)">Aturan yang sudah ada</b>${D.settings.aturan.map((a,i)=>`<div class="lrow"><span class="lt"><b>"${esc(a.kata)}"</b><small>${esc(a.akun+" "+akNm(a.akun))}</small></span><button type="button" class="btn sm danger" data-delrule="${i}">Hapus</button></div>`).join("")}</div>`:""}
     <div class="err" id="ed_err" role="alert"></div>`;
   $("#edDel").hidden=true;$("#edSave").hidden=false;$("#edDlg").showModal();
